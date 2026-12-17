@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_m.html" import field %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1></div></div>
+<div class="card" style="max-width:880px">
+  <div class="bd">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if errors %}<div class="flash error">Check the highlighted fields.</div>{% endif %}
+      <div class="form-grid">
+        {% for f in fields %}{{ field(f, obj, errors) }}{% endfor %}
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Save</button>
+        <a class="btn" href="{{ cancel }}">Cancel</a>
+        {% if allow_delete %}
+        <button class="btn danger" type="submit" name="delete" value="1" style="margin-left:auto"
+          onclick="return confirm('Delete this record?')">Delete</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

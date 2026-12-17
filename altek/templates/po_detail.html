@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ po.number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('purchasing.orders') }}">Purchase orders</a> /</div>
+    <h1>{{ po.number }} {{ po.status|badge }}</h1>
+    <div class="sub"><a href="{{ url_for('purchasing.supplier_detail', sid=po.supplier_id) }}">{{ po.supplier.name }}</a> · deliver to {{ po.location.name if po.location }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('purchasing.po_print', pid=po.id) }}" target="_blank">Print</a>
+    {% if po.status == 'Draft' %}
+      <a class="btn" href="{{ url_for('purchasing.po_edit', pid=po.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('purchasing.po_send', pid=po.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn primary" type="submit">Mark as sent to supplier</button></form>
+    {% endif %}
+    {% if po.status in ('Draft', 'Ordered') %}
+      <form method="post" action="{{ url_for('purchasing.po_cancel', pid=po.id) }}" class="inline" data-confirm="Cancel {{ po.number }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit">Cancel</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="grid g-2-1">
+  <div class="card">
+    <div class="hd"><h2>Lines</h2>{% if po.status in ('Ordered', 'Partially Received') %}<span class="sub">Enter what arrived, then receive</span>{% endif %}</div>
+    <form method="post" action="{{ url_for('purchasing.po_receive', pid=po.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th>Material</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Unit cost</th><th class="num">Total</th>
+          {% if po.status in ('Ordered', 'Partially Received') %}<th class="num">Receive now</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for l in po.lines %}
+          <tr><td><a href="{{ url_for('inventory.product_detail', pid=l.product_id) }}">{{ l.product.name }}</a><div class="small muted">{{ l.product.sku }}</div></td>
+            <td class="num">{{ l.qty|num }} {{ l.product.uom }}</td><td class="num">{{ l.received_qty|num }}</td>
+            <td class="num">{{ l.unit_cost|cop }}</td><td class="num">{{ (l.qty * l.unit_cost)|cop }}</td>
+            {% if po.status in ('Ordered', 'Partially Received') %}
+            <td class="num"><input type="number" name="recv_{{ l.id }}" step="any" min="0" max="{{ l.remaining }}" value="{{ l.remaining|num|replace(',', '') }}" aria-label="Receive {{ l.product.name }}"></td>{% endif %}
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="4" class="num">Total ex-IVA</td><td class="num">{{ po.total|cop }}</td>{% if po.status in ('Ordered', 'Partially Received') %}<td></td>{% endif %}</tr>
+          <tr><td colspan="4" class="num">IVA 19%</td><td class="num">{{ (po.total * 0.19)|cop }}</td>{% if po.status in ('Ordered', 'Partially Received') %}<td></td>{% endif %}</tr>
+          <tr><td colspan="4" class="num">Total</td><td class="num">{{ (po.total * 1.19)|cop }}</td>{% if po.status in ('Ordered', 'Partially Received') %}<td></td>{% endif %}</tr>
+        </tfoot>
+      </table></div>
+      {% if po.status in ('Ordered', 'Partially Received') %}
+      <div class="bd" style="border-top:1px solid var(--line)"><button class="btn primary" type="submit">Receive into stock at {{ po.location.name if po.location }}</button></div>
+      {% endif %}
+    </form>
+  </div>
+  <div class="stack">
+    <div class="card"><div class="bd"><dl class="facts">
+      <dt>Created</dt><dd>{{ po.created_at|fdate }} · {{ po.created_by }}</dd>
+      <dt>Sent</dt><dd>{{ po.order_date|fdate }}</dd>
+      <dt>Expected</dt><dd>{{ po.expected_date|fdate }}{% if po.expected_date and po.expected_date < T and po.status in ('Ordered', 'Partially Received') %} <span class="badge badge-bad">late</span>{% endif %}</dd>
+      <dt>Received</dt><dd>{{ po.received_date|fdate }}</dd>
+      <dt>Payment due</dt><dd>{{ po.due_date|fdate }}</dd>
+      <dt>Terms</dt><dd>{{ po.supplier.payment_terms }} days</dd>
+    </dl>{% if po.notes %}<p class="small" style="white-space:pre-line;margin-top:12px">{{ po.notes }}</p>{% endif %}</div></div>
+    {% if po.status in ('Received', 'Partially Received') %}
+    <div class="card"><div class="hd"><h2>Supplier payments</h2></div><div class="bd">
+      <dl class="facts" style="margin-bottom:10px">
+        <dt>Invoiced (incl. IVA)</dt><dd>{{ (po.received_value * 1.19)|cop }}</dd>
+        <dt>Paid</dt><dd>{{ po.amount_paid|cop }}</dd>
+        <dt>Owed</dt><dd><strong>{{ po.balance|cop }}</strong></dd>
+      </dl>
+      {% for p in po.payments %}<div class="small" style="padding:6px 0;border-top:1px solid var(--line)">{{ p.at|fdate }} · <strong>{{ p.amount|cop }}</strong> · {{ p.method }} <span class="muted">{{ p.reference or '' }}</span></div>{% endfor %}
+      {% if po.balance > 1 %}
+      <form method="post" action="{{ url_for('purchasing.po_pay', pid=po.id) }}" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+          <div class="field"><label for="amount">Amount</label><input id="amount" name="amount" type="number" step="1" min="1" value="{{ po.balance|round|int }}"></div>
+          <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="{{ T.strftime('%Y-%m-%d') }}"></div>
+          <div class="field"><label for="method">Method</label><select id="method" name="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="reference">Reference</label><input id="reference" name="reference"></div>
+        </div>
+        <div class="form-actions" style="margin-top:12px"><button class="btn primary sm" type="submit">Record payment</button></div>
+      </form>
+      {% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

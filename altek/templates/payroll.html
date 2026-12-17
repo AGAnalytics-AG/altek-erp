@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Payroll{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Payroll</h1>
+    <div class="sub">Monthly runs under Colombian rules: health, pension, solidarity fund, ARL, caja de compensación, parafiscales and benefit provisions.</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('hr.payroll_settings') }}">Payroll settings</a>
+    <a class="btn" href="{{ url_for('reports.export', what='payroll') }}">Export all CSV</a>
+  </div>
+</div>
+<div class="grid g-2-1">
+  <div class="card">
+    <div class="hd"><h2>Runs</h2></div>
+    {% if runs %}
+    <div class="table-wrap"><table class="t"><thead><tr><th>Period</th><th>Status</th><th class="num">Employees</th><th class="num">Gross</th><th class="num">Net to bank</th><th class="num">Total employer cost</th><th>Paid</th></tr></thead><tbody>
+    {% for r in runs %}<tr><td><a href="{{ url_for('hr.run_detail', rid=r.id) }}">{{ r.period }}</a></td><td>{{ r.status|badge }}</td><td class="num">{{ r.slips|length }}</td>
+      <td class="num">{{ r.total_gross|cop }}</td><td class="num">{{ r.total_net|cop }}</td><td class="num">{{ r.total_employer_cost|cop }}</td><td>{{ r.paid_at|fdate }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">No payroll runs yet.</div>{% endif %}
+  </div>
+  <div class="stack">
+    <div class="card"><div class="hd"><h2>Start a run</h2></div><div class="bd">
+      {% if options %}
+      <form method="post" action="{{ url_for('hr.payroll_new') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="period">Month</label><select id="period" name="period">{% for o in options %}<option>{{ o }}</option>{% endfor %}</select></div>
+        <p class="small muted">Includes every active employee. Days are prorated for new hires; sales commissions are filled in from orders delivered in the month.</p>
+        <div class="form-actions" style="margin-top:8px"><button class="btn primary" type="submit">Create draft run</button></div>
+      </form>
+      {% else %}<p class="muted">Runs exist for this month and the next three.</p>{% endif %}
+    </div></div>
+    <div class="card"><div class="hd"><h2>Current parameters</h2></div><div class="bd"><dl class="facts">
+      <dt>SMMLV</dt><dd>{{ cfg.smmlv|cop }}</dd>
+      <dt>Transport allowance</dt><dd>{{ cfg.transport|cop }}</dd>
+      <dt>Hours / month</dt><dd>{{ cfg.monthly_hours|num }}</dd>
+      <dt>Overtime surcharge</dt><dd>{{ (cfg.ot_surcharge * 100)|num }}%</dd>
+      <dt>Sales commission</dt><dd>{{ (cfg.commission_rate * 100)|num(1) }}%</dd>
+    </dl></div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Production{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Production — Planta Siberia</h1>
+    <div class="sub">{{ open_count }} open orders{% if late %} · <span style="color:var(--bad)">{{ late|length }} past due</span>{% endif %}{% if by_stage %} · {% for s, n in by_stage|dictsort %}{{ s }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('production.history') }}">All orders</a>
+    <a class="btn" href="{{ url_for('production.planning') }}">Material planning</a>
+    <a class="btn primary" href="{{ url_for('production.new') }}">New production order</a>
+  </div>
+</div>
+<div class="board">
+  {% for title, jobs in columns %}
+  <section class="col" aria-label="{{ title }}">
+    <h3>{{ title }}{% if title == 'Completed' %} <span>last 14 days</span>{% endif %} <span>{{ jobs|length }}</span></h3>
+    {% for p in jobs %}
+    <article class="job {{ 'late' if p.due_date and p.due_date < T and p.status != 'Completed' }}">
+      <div class="no"><a href="{{ url_for('production.detail', pid=p.id) }}">{{ p.number }}</a><span>{{ ('due ' ~ p.due_date|fdate('%d %b')) if p.status != 'Completed' else (p.completed_at|fdate('%d %b')) }}</span></div>
+      <div class="nm">{{ p.qty|num }} × {{ p.product.name }}</div>
+      <div class="meta">{% if p.sales_order %}{{ p.sales_order.customer.name }} · {{ p.sales_order.number }}{% else %}For stock{% endif %}</div>
+      {% if p.status == 'In Progress' %}<div class="meta" style="margin-top:4px"><span class="badge badge-info">{{ p.stage }}</span></div>{% endif %}
+      {% if p.lot_code %}<div class="meta">Lot <a href="{{ url_for('inventory.trace', q=p.lot_code) }}">{{ p.lot_code }}</a></div>{% endif %}
+      {% if p.status == 'Planned' %}
+        <form method="post" action="{{ url_for('production.start', pid=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sm" type="submit">Start — issue materials</button></form>
+      {% elif p.status == 'In Progress' %}
+        <form method="post" action="{{ url_for('production.stage', pid=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="stage" onchange="this.form.submit()" aria-label="Stage">{% for s in stages %}<option {{ 'selected' if s == p.stage }}>{{ s }}</option>{% endfor %}</select>
+        </form>
+        <form method="post" action="{{ url_for('production.qc', pid=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sm" type="submit">Send to QC</button></form>
+      {% elif p.status == 'Quality Check' %}
+        <form method="post" action="{{ url_for('production.complete', pid=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sm good" type="submit">Pass QC — complete</button></form>
+      {% endif %}
+    </article>
+    {% else %}<div class="empty" style="padding:18px 6px">Nothing here.</div>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

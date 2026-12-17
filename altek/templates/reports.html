@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_m.html" import kpi, chart %}
+{% block title %}Sales analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Sales analytics</h1><div class="sub">{{ label }} · {{ start|fdate }} – {{ end|fdate }} · invoiced revenue ex-IVA</div></div>
+  <form method="get" class="actions">
+    {% for k, l in periods %}<a class="btn {{ 'primary' if k == period }}" href="{{ url_for('reports.sales', period=k) }}">{{ l }}</a>{% endfor %}
+  </form>
+</div>
+<div class="kpis">
+  {{ kpi('Revenue', revenue|cop(true), orders ~ ' invoices') }}
+  {{ kpi('Gross margin', ('%.1f%%'|format(margin)) if margin is not none else '—', 'At standard cost') }}
+  {{ kpi('Average invoice', avg|cop(true), '') }}
+  {{ kpi('Quote win rate', ('%.0f%%'|format(win_rate)) if win_rate is not none else '—', 'Quotes created in the period, decided') }}
+</div>
+<div class="grid g2" style="margin-bottom:16px">
+  <div class="card"><div class="hd"><h2>By product line</h2></div><div class="bd">{{ chart(c_line, 'bar', 0, 'Line') }}</div></div>
+  <div class="card"><div class="hd"><h2>By location</h2></div><div class="bd">{{ chart(c_loc, 'bar', 0, 'Location') }}</div></div>
+  <div class="card"><div class="hd"><h2>By category</h2><span class="sub">Top 12</span></div><div class="bd">{{ chart(c_cat, 'bar', 0, 'Category') }}</div></div>
+  <div class="card"><div class="hd"><h2>By channel</h2></div><div class="bd">{{ chart(c_channel, 'bar', 0, 'Channel') }}</div>
+    <div class="hd" style="padding-top:0"><h2>By sales rep</h2></div><div class="bd">{{ chart(c_rep, 'bar', 0, 'Rep') }}</div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><div class="hd"><h2>Top customers</h2></div>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>Customer</th><th>Type</th><th class="num">Revenue</th></tr></thead><tbody>
+    {% for c, v in top_customers %}<tr><td><a href="{{ url_for('sales.customer_detail', cid=c.id) }}">{{ c.name }}</a></td><td class="small">{{ c.ctype }}</td><td class="num">{{ v|cop }}</td></tr>{% else %}<tr><td colspan="3" class="empty">No sales in this period.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card"><div class="hd"><h2>Top products</h2></div>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>Product</th><th class="num">Units</th><th class="num">Revenue</th></tr></thead><tbody>
+    {% for p, v in top_products %}<tr><td><a href="{{ url_for('inventory.product_detail', pid=p.id) }}">{{ p.name }}</a></td><td class="num">{{ v[0]|num }}</td><td class="num">{{ v[1]|cop }}</td></tr>{% else %}<tr><td colspan="3" class="empty">No sales in this period.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

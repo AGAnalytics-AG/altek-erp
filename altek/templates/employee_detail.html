@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_m.html" import kpi %}
+{% block title %}{{ e.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="crumbs"><a href="{{ url_for('hr.employees') }}">Employees</a> / {{ e.code }}</div>
+    <h1>{{ e.full_name }} {{ e.status|badge }}</h1>
+    <div class="sub">{{ e.position }} · {{ e.department }} · {{ e.location.name if e.location }}</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('hr.employee_edit', eid=e.id) }}">Edit</a></div>
+</div>
+<div class="kpis">
+  {{ kpi('Base salary', e.base_salary|cop, e.contract_type) }}
+  {{ kpi('Tenure', '%.1f years'|format(tenure), 'Since ' ~ e.hire_date|fdate) }}
+  {% if slips %}{{ kpi('Last net pay', slips[0].net|cop, slips[0].run.period) }}
+  {{ kpi('Last employer cost', slips[0].employer_cost|cop, 'Incl. social security & provisions') }}{% endif %}
+</div>
+<div class="grid g-2-1">
+  <div class="card"><div class="hd"><h2>Payslips</h2></div>
+    {% if slips %}<div class="table-wrap"><table class="t compact"><thead><tr><th>Period</th><th>Status</th><th class="num">Days</th><th class="num">Overtime h</th><th class="num">Commission</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th><th></th></tr></thead><tbody>
+    {% for s in slips %}<tr><td>{{ s.run.period }}</td><td>{{ s.run.status|badge }}</td><td class="num">{{ s.days|num }}</td><td class="num">{{ s.overtime_hours|num }}</td>
+      <td class="num">{{ s.commission|cop }}</td><td class="num">{{ s.gross|cop }}</td><td class="num">{{ s.total_deductions|cop }}</td><td class="num"><strong>{{ s.net|cop }}</strong></td>
+      <td><a href="{{ url_for('hr.payslip', rid=s.run_id, sid=s.id) }}" target="_blank">Payslip</a></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty">No payslips yet.</div>{% endif %}
+  </div>
+  <div class="card"><div class="hd"><h2>Details</h2></div><div class="bd"><dl class="facts">
+    <dt>Cédula</dt><dd>{{ e.doc_id }}</dd>
+    <dt>Email</dt><dd>{{ e.email or '—' }}</dd>
+    <dt>Phone</dt><dd>{{ e.phone or '—' }}</dd>
+    <dt>EPS</dt><dd>{{ e.eps or '—' }}</dd>
+    <dt>Pension</dt><dd>{{ e.pension_fund or '—' }}</dd>
+    <dt>ARL class</dt><dd>{{ e.arl_class }}</dd>
+    <dt>Bank</dt><dd>{{ e.bank or '—' }} · {{ e.bank_account or '' }}</dd>
+  </dl></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Transfer stock' if mode == 'transfer' else 'Count adjustment' }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <div class="crumbs"><a href="{{ url_for('inventory.movements') }}">Stock movements</a> /</div>
+  <h1>{{ 'Transfer between locations' if mode == 'transfer' else 'Physical count adjustment' }}</h1>
+  <div class="sub">{{ 'Moves stock from one location to another — e.g. plant to a showroom.' if mode == 'transfer' else 'Enter what you counted; the system records the difference with your reason.' }}</div>
+</div></div>
+<div class="card" style="max-width:720px"><div class="bd">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field full"><label for="product_id">Item *</label>
+        <select id="product_id" name="product_id" required><option value="">Choose…</option>
+          {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id == pre }}>{{ 'Raw · ' if p.kind == 'raw' }}{{ p.name }} ({{ p.uom }})</option>{% endfor %}
+        </select></div>
+      {% if mode == 'transfer' %}
+        <div class="field"><label for="from_id">From *</label><select id="from_id" name="from_id">{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="to_id">To *</label><select id="to_id" name="to_id">{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if loop.index == 2 }}>{{ l.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="qty">Quantity *</label><input id="qty" name="qty" type="number" step="any" min="0" required></div>
+        <div class="field"><label for="note">Note</label><input id="note" name="note" placeholder="Display piece, client pickup…"></div>
+      {% else %}
+        <div class="field"><label for="location_id">Location *</label><select id="location_id" name="location_id">{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="counted">Counted quantity *</label><input id="counted" name="counted" type="number" step="any" min="0" required></div>
+        <div class="field full"><label for="reason">Reason *</label><input id="reason" name="reason" required placeholder="Monthly cycle count, damaged in transit…"></div>
+      {% endif %}
+    </div>
+    <p class="small muted" id="onhand" style="margin-top:12px"></p>
+    <div class="form-actions"><button class="btn primary" type="submit">{{ 'Record transfer' if mode == 'transfer' else 'Record adjustment' }}</button>
+      <a class="btn" href="{{ url_for('inventory.movements') }}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var levels = {{ levels|tojson }};
+  var locs = {{ locations|map(attribute='code')|list|tojson }}, ids = {{ locations|map(attribute='id')|list|tojson }};
+  var sel = document.getElementById("product_id"), out = document.getElementById("onhand");
+  function show() {
+    var lv = levels[sel.value] || {};
+    out.textContent = sel.value ? "On hand: " + ids.map(function (id, i) { return locs[i] + " " + (lv[id] || 0); }).join(" · ") : "";
+  }
+  sel.addEventListener("change", show); show();
+})();
+</script>
+{% endblock %}

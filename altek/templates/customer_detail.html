@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_m.html" import kpi %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('sales.customers') }}">Customers</a> / {{ c.code }}</div>
+    <h1>{{ c.name }} {% if not c.active %}<span class="badge badge-muted">Inactive</span>{% endif %}</h1>
+    <div class="sub">{{ c.ctype }} · {{ c.city }} · {{ c.location.name if c.location }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('sales.customer_edit', cid=c.id) }}">Edit</a>
+    <a class="btn primary" href="{{ url_for('sales.order_new', customer=c.id) }}">New quote</a>
+  </div>
+</div>
+<div class="kpis">
+  {{ kpi('Invoiced (ex-IVA)', revenue|cop(true), (orders|selectattr('invoice_number')|list|length) ~ ' invoices') }}
+  {{ kpi('Open orders', open_value|cop(true), 'Confirmed, not yet delivered') }}
+  {{ kpi('Balance due', balance|cop(true), (overdue|cop(true)) ~ ' overdue' if overdue else 'Nothing overdue') }}
+  {{ kpi('Terms', (c.payment_terms ~ ' days') if c.payment_terms else 'Deposit', 'Credit limit ' ~ (c.credit_limit|cop(true) if c.credit_limit else '—')) }}
+</div>
+<div class="grid g-2-1">
+  <div class="card">
+    <div class="hd"><h2>Orders and quotes</h2></div>
+    {% if orders %}
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Invoice</th><th class="num">Total</th><th class="num">Balance</th></tr></thead><tbody>
+      {% for o in orders %}
+      <tr><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a></td><td>{{ o.order_date|fdate }}</td><td>{{ o.status|badge }}</td>
+        <td>{{ o.invoice_number or '—' }}{% if o.invoice_number and o.balance > 1 and o.due_date and o.due_date < T %} <span class="badge badge-bad">overdue</span>{% endif %}</td>
+        <td class="num">{{ o.total|cop }}</td><td class="num">{{ o.balance|cop if o.status not in ('Quote', 'Cancelled') else '—' }}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">No orders yet.</div>{% endif %}
+  </div>
+  <div class="card"><div class="hd"><h2>Details</h2></div><div class="bd">
+    <dl class="facts">
+      <dt>{{ c.id_type }}</dt><dd>{{ c.id_number or '—' }}</dd>
+      <dt>Contact</dt><dd>{{ c.contact_name or '—' }}</dd>
+      <dt>Email</dt><dd>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% else %}—{% endif %}</dd>
+      <dt>Phone</dt><dd>{{ c.phone or '—' }}</dd>
+      <dt>Address</dt><dd>{{ c.address or '—' }}, {{ c.city }}</dd>
+      <dt>Customer since</dt><dd>{{ c.created_at|fdate }}</dd>
+    </dl>
+    {% if c.notes %}<p style="white-space:pre-line;margin-top:14px">{{ c.notes }}</p>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

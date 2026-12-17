@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit ' ~ order.number if order else 'New quote' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('sales.orders') }}">Orders</a> /</div>
+    <h1>{{ 'Edit quote ' ~ order.number if order else 'New quote' }}</h1>
+    <div class="sub">Prices are ex-IVA. The quote doesn't touch stock or production until you confirm it.</div>
+  </div>
+</div>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card"><div class="bd">
+    <div class="form-grid">
+      <div class="field full">
+        <label for="customer_id">Customer *</label>
+        <select id="customer_id" name="customer_id" required>
+          <option value="">Choose a customer…</option>
+          {% set cur = order.customer_id if order else customer_id %}
+          {% for c in customers %}<option value="{{ c.id }}" data-loc="{{ c.location_id or '' }}" {{ 'selected' if c.id == cur }}>{{ c.name }} — {{ c.ctype }}, {{ c.city }}</option>{% endfor %}
+        </select>
+        <div class="help">Not in the list? <a href="{{ url_for('sales.customer_new') }}">Create the customer</a> first.</div>
+      </div>
+      <div class="field">
+        <label for="location_id">Showroom *</label>
+        <select id="location_id" name="location_id" required>
+          {% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if order and order.location_id == l.id }}>{{ l.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="sales_rep_id">Sales rep</label>
+        <select id="sales_rep_id" name="sales_rep_id">
+          <option value="">—</option>
+          {% for e in reps %}<option value="{{ e.id }}" {{ 'selected' if order and order.sales_rep_id == e.id }}>{{ e.full_name }} ({{ e.location.code }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="channel">Channel</label>
+        <select id="channel" name="channel">
+          {% for c in channels %}<option {{ 'selected' if order and order.channel == c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="promised_date">Promised delivery</label>
+        <input id="promised_date" type="date" name="promised_date" value="{{ order.promised_date.strftime('%Y-%m-%d') if order and order.promised_date else '' }}">
+        <div class="help">Leave blank for three weeks from today.</div>
+      </div>
+      <div class="field check full">
+        <input type="checkbox" id="installation" name="installation" {{ 'checked' if order and order.installation }}>
+        <label for="installation">Includes installation by the ALTEK team</label>
+      </div>
+      <div class="field full">
+        <label for="install_address">Delivery / installation address</label>
+        <input id="install_address" name="install_address" value="{{ order.install_address if order else '' }}">
+      </div>
+    </div>
+  </div></div>
+
+  <div class="card">
+    <div class="hd"><h2>Products</h2><button class="btn sm" type="button" id="add-line">+ Add line</button></div>
+    <div class="table-wrap" style="margin-top:12px">
+    <table class="t">
+      <thead><tr><th style="min-width:300px">Product</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Disc. %</th><th class="num">Line total</th><th></th></tr></thead>
+      <tbody id="lines">
+        {% if order %}{% for l in order.lines %}
+        <tr>
+          <td><select name="product_id" style="width:100%">
+            <option value="">Choose…</option>
+            {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id == l.product_id }}>{{ p.name }} · {{ p.sku }}</option>{% endfor %}
+          </select><span class="small muted mto {{ '' if l.product.made_to_order else 'hidden' }}">Made to order — confirming creates a production order</span></td>
+          <td class="num"><input name="qty" type="number" step="any" min="0" value="{{ l.qty|num }}"> <span class="uom small muted">{{ l.product.uom }}</span></td>
+          <td class="num"><input name="price" type="number" step="1" min="0" value="{{ l.unit_price|round|int }}" style="width:130px"></td>
+          <td class="num"><input name="discount" type="number" step="any" min="0" max="100" value="{{ l.discount_pct|num }}" style="width:70px"></td>
+          <td class="num lt"></td>
+          <td><button type="button" class="btn sm rm" aria-label="Remove line">✕</button></td>
+        </tr>
+        {% endfor %}{% endif %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4" class="num">Subtotal</td><td class="num" id="subtotal"></td><td></td></tr>
+        <tr><td colspan="4" class="num">IVA 19%</td><td class="num" id="iva"></td><td></td></tr>
+        <tr><td colspan="4" class="num">Total</td><td class="num" id="total"></td><td></td></tr>
+      </tfoot>
+    </table>
+    </div>
+  </div>
+
+  <div class="card"><div class="bd">
+    <div class="field"><label for="notes">Notes</label><textarea id="notes" name="notes" placeholder="Finishes, colours, site conditions…">{{ order.notes if order and order.notes else '' }}</textarea></div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">{{ 'Save quote' if order else 'Create quote' }}</button>
+      <a class="btn" href="{{ url_for('sales.order_detail', oid=order.id) if order else url_for('sales.orders') }}">Cancel</a>
+    </div>
+  </div></div>
+</form>
+
+<template id="line-tpl">
+  <tr>
+    <td><select name="product_id" style="width:100%">
+      <option value="">Choose…</option>
+      {% set ns = namespace(line=None) %}
+      {% for p in products %}
+        {% if p.line != ns.line %}{% if ns.line %}</optgroup>{% endif %}<optgroup label="{{ p.line }}">{% set ns.line = p.line %}{% endif %}
+        <option value="{{ p.id }}">{{ p.name }} · {{ p.price|cop }}</option>
+      {% endfor %}</optgroup>
+    </select><span class="small muted mto hidden">Made to order — confirming creates a production order</span></td>
+    <td class="num"><input name="qty" type="number" step="any" min="0" value="1"> <span class="uom small muted"></span></td>
+    <td class="num"><input name="price" type="number" step="1" min="0" value="" style="width:130px"></td>
+    <td class="num"><input name="discount" type="number" step="any" min="0" max="100" value="0" style="width:70px"></td>
+    <td class="num lt"></td>
+    <td><button type="button" class="btn sm rm" aria-label="Remove line">✕</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+altekLines({ body: "#lines", template: "#line-tpl", add: "#add-line", products: {{ product_json|tojson }},
+             subtotal: "#subtotal", ivaEl: "#iva", total: "#total", iva: 0.19 });
+// pick the customer's home showroom by default
+document.getElementById("customer_id").addEventListener("change", function () {
+  var loc = this.options[this.selectedIndex].getAttribute("data-loc");
+  if (loc) document.getElementById("location_id").value = loc;
+});
+</script>
+{% endblock %}

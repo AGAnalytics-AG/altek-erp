@@ -1,0 +1,107 @@
+{% from "_m.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ title or "ALTEK ERP" }}{% endblock %} · ALTEK ERP</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191d20'/%3E%3Cpath d='M9 24 16 8l7 16M11.8 18h8.4' stroke='%23b4834f' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% if g.user %}
+{% set ep = request.endpoint or '' %}
+{% macro nav(endpoint, label, ic, match=None, args={}) -%}
+  {%- set cur = request.endpoint or '' -%}
+  {%- set on = cur == endpoint or (match and cur.startswith(match)) -%}
+  <a href="{{ url_for(endpoint, **args) }}" class="{{ 'on' if on }}" {% if on %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+<div class="app">
+  <aside class="side" aria-label="Main navigation">
+    <div class="brand"><span class="mark">ALT<i>E</i>K</span><span class="sub">ERP</span></div>
+    <nav>
+      {{ nav('dashboard.index', 'Dashboard', 'home') }}
+      {% if can('sales') %}
+      <div class="nav-group"><span>Sales</span>
+        {{ nav('sales.orders', 'Orders & quotes', 'cart', 'sales.order') }}
+        {{ nav('sales.customers', 'Customers', 'users', 'sales.customer') }}
+        {{ nav('sales.deliveries', 'Deliveries', 'truck') }}
+      </div>
+      {% endif %}
+      {% if can('inventory') or can('production') %}
+      <div class="nav-group"><span>Operations</span>
+        {% if can('inventory') %}
+        {{ nav('inventory.products', 'Products', 'box', 'inventory.product') }}
+        {{ nav('inventory.stock', 'Inventory', 'layers') }}
+        {{ nav('inventory.movements', 'Stock movements', 'list', 'inventory.movements') }}
+        {{ nav('inventory.trace', 'Lot traceability', 'trace') }}
+        {% endif %}
+        {% if can('production') %}
+        {{ nav('production.board', 'Production', 'factory', 'production.') if not ep.startswith('production.planning') else nav('production.board', 'Production', 'factory') }}
+        {{ nav('production.planning', 'Material planning', 'plan', 'production.planning') }}
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if can('purchasing') %}
+      <div class="nav-group"><span>Purchasing</span>
+        {{ nav('purchasing.orders', 'Purchase orders', 'doc', 'purchasing.po') }}
+        {{ nav('purchasing.suppliers', 'Suppliers', 'handshake', 'purchasing.supplier') }}
+      </div>
+      {% endif %}
+      {% if can('hr') %}
+      <div class="nav-group"><span>People</span>
+        {{ nav('hr.employees', 'Employees', 'id', 'hr.employee') }}
+        {{ nav('hr.payroll', 'Payroll', 'cash', 'hr.') if not ep.startswith('hr.employee') else nav('hr.payroll', 'Payroll', 'cash') }}
+      </div>
+      {% endif %}
+      {% if can('finance') %}
+      <div class="nav-group"><span>Finance</span>
+        {{ nav('finance.receivables', 'Receivables', 'in') }}
+        {{ nav('finance.payables', 'Payables', 'out') }}
+        {{ nav('finance.expenses', 'Expenses', 'receipt', 'finance.expense') }}
+        {{ nav('finance.pnl', 'Profit & loss', 'pnl') }}
+      </div>
+      {% endif %}
+      {% if can('reports') or g.user.role in ('admin', 'manager') %}
+      <div class="nav-group"><span>Insight</span>
+        {% if can('reports') %}{{ nav('reports.sales', 'Sales analytics', 'chart') }}{% endif %}
+        {% if g.user.role in ('admin', 'manager') %}{{ nav('dashboard.activity', 'Activity log', 'clock') }}{% endif %}
+      </div>
+      {% endif %}
+      {% if can('admin') %}
+      <div class="nav-group"><span>Admin</span>
+        {{ nav('admin.users', 'Users & access', 'shield', 'admin.user') }}
+        {{ nav('admin.settings', 'Settings', 'gear') }}
+      </div>
+      {% endif %}
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="menu-btn" type="button" aria-label="Open menu">{{ icon('menu') }}</button>
+      <form class="search" action="{{ url_for('dashboard.search') }}" method="get" role="search">
+        <input type="search" name="q" value="{{ request.args.get('q', '') if ep == 'dashboard.search' }}" placeholder="Search orders, customers, products, lots…" aria-label="Search">
+      </form>
+      <div class="who">
+        <span><strong>{{ g.user.full_name }}</strong> <span class="role">· {{ ROLES.get(g.user.role, g.user.role) }}</span></span>
+        <a href="{{ url_for('auth.change_password') }}" class="small">Password</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sm" type="submit">Sign out</button>
+        </form>
+      </div>
+    </header>
+    <main class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+<main class="content" style="max-width:640px;margin:10vh auto">{{ self.content() }}</main>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

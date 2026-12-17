@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_m.html" import filters_bar, pager %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<div class="sub">{{ subtitle }}</div>{% endif %}
+  </div>
+  <div class="actions">
+    {% if export %}<a class="btn" href="{{ export }}">Export CSV</a>{% endif %}
+    {% for label, href, cls in actions or [] %}<a class="btn {{ cls }}" href="{{ href }}">{{ label }}</a>{% endfor %}
+  </div>
+</div>
+{% if filters %}{{ filters_bar(filters, defaults or {}) }}{% endif %}
+<div class="card">
+  {% if page.items %}
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr>{% for c in cols %}<th class="{{ c.cls }}">{{ c.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in page.items %}
+        <tr>{% for c in cols %}<td class="{{ c.cls }}">{{ render_cell(c, row) }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page) }}
+  {% else %}
+  <div class="empty">Nothing matches these filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

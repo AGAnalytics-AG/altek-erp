@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ po.number }} · ALTEK</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body style="background:var(--bg)">
+<div class="doc-bar"><button class="btn primary" onclick="window.print()">Print / save as PDF</button>
+  <a class="btn" href="{{ url_for('purchasing.po_detail', pid=po.id) }}">Back</a></div>
+<div class="doc">
+  <div class="head">
+    <div><div class="brandline">ALT<i>E</i>K</div><div class="small" style="margin-top:6px">{{ company }} · NIT {{ nit }}</div></div>
+    <div style="text-align:right"><h1>Orden de compra</h1><div style="font-size:16px;font-weight:650">{{ po.number }}</div>
+      <div class="small">Fecha: {{ (po.order_date or po.created_at)|fdate }}<br>Entrega esperada: {{ po.expected_date|fdate }}</div></div>
+  </div>
+  <div style="display:flex;gap:48px;margin-bottom:24px">
+    <div><div class="small" style="color:#666">Proveedor</div><strong>{{ po.supplier.name }}</strong><br>NIT {{ po.supplier.nit }}<br>{{ po.supplier.contact_name }} · {{ po.supplier.phone }}<br>{{ po.supplier.city }}</div>
+    <div><div class="small" style="color:#666">Entregar en</div>{{ po.location.name if po.location }}<br>{{ po.location.address if po.location }}</div>
+    <div><div class="small" style="color:#666">Condiciones</div>Pago a {{ po.supplier.payment_terms }} días</div>
+  </div>
+  <table class="t"><thead><tr><th>Referencia</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">Valor unitario</th><th class="num">Total</th></tr></thead><tbody>
+  {% for l in po.lines %}<tr><td>{{ l.product.sku }}</td><td>{{ l.product.name }}</td><td class="num">{{ l.qty|num }} {{ l.product.uom }}</td><td class="num">{{ l.unit_cost|cop }}</td><td class="num">{{ (l.qty * l.unit_cost)|cop }}</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="totals">
+    <div><span>Subtotal</span><span>{{ po.total|cop }}</span></div>
+    <div><span>IVA 19%</span><span>{{ (po.total * 0.19)|cop }}</span></div>
+    <div class="grand"><span>Total COP</span><span>{{ (po.total * 1.19)|cop }}</span></div>
+  </div>
+  {% if po.notes %}<p style="margin-top:24px;white-space:pre-line">{{ po.notes }}</p>{% endif %}
+  <p class="small" style="margin-top:36px;color:#666">Documento generado por ALTEK ERP (demostración).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,119 @@
+{% macro icon(name) -%}
+{%- set p = {
+  'home': 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  'cart': 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M9 20.5a1 1 0 1 0 0-.01M17 20.5a1 1 0 1 0 0-.01',
+  'users': 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
+  'truck': 'M2 6h11v10H2zM13 10h4l4 3.5V16h-8M6.5 19a1.5 1.5 0 1 0 0-.01M17.5 19a1.5 1.5 0 1 0 0-.01',
+  'box': 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+  'layers': 'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5',
+  'list': 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  'gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
+  'factory': 'M2 21V9l6 4V9l6 4V5h4l2 16zM2 21h20',
+  'plan': 'M9 5H5v14h14v-4M9 3h6v4H9zM13 13l2 2 6-6',
+  'doc': 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6',
+  'handshake': 'M3 12l4-4 4 2 3-3 7 7-4 4-2-2-2 2-3-3-2 2zM7 8 4 5M17 7l3-3',
+  'id': 'M3 5h18v14H3zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4M5.5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 9h4M14 13h4',
+  'cash': 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 12h.01M18 12h.01',
+  'in': 'M12 3v12M7 10l5 5 5-5M4 21h16',
+  'out': 'M12 21V9M7 14l5-5 5 5M4 3h16',
+  'receipt': 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6',
+  'chart': 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  'pnl': 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  'shield': 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',
+  'clock': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',
+  'search': 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4',
+  'trace': 'M5 5h4v4H5zM15 15h4v4h-4zM7 9v4a2 2 0 0 0 2 2h6',
+  'menu': 'M3 6h18M3 12h18M3 18h18',
+} -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ p[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro field(f, obj, errors) -%}
+{% set v = f.value_for(obj, request.form if request.method == 'POST' else None) %}
+{% if f.type == 'checkbox' %}
+<div class="field check {{ 'full' if f.full }}">
+  <input type="checkbox" id="f_{{ f.name }}" name="{{ f.name }}" {% if (request.method == 'POST' and request.form.get(f.name)) or (request.method != 'POST' and v) %}checked{% endif %}>
+  <label for="f_{{ f.name }}">{{ f.label }}</label>
+</div>
+{% else %}
+<div class="field {{ 'full' if f.full or f.type == 'textarea' }} {{ 'has-err' if errors.get(f.name) }}">
+  <label for="f_{{ f.name }}">{{ f.label }}{% if f.required %} *{% endif %}</label>
+  {% if f.type in ('select', 'select_int') %}
+    <select id="f_{{ f.name }}" name="{{ f.name }}" {{ 'required' if f.required }}>
+      {% for val, lab in f.choices %}<option value="{{ val }}" {{ 'selected' if val|string == v|string }}>{{ lab }}</option>{% endfor %}
+    </select>
+  {% elif f.type == 'textarea' %}
+    <textarea id="f_{{ f.name }}" name="{{ f.name }}">{{ v }}</textarea>
+  {% else %}
+    <input id="f_{{ f.name }}" name="{{ f.name }}" value="{{ v }}"
+      type="{{ 'number' if f.type in ('number', 'money') else f.type }}"
+      {% if f.type == 'money' %}step="1" inputmode="numeric"{% elif f.type == 'number' %}step="{{ f.step or 'any' }}"{% endif %}
+      {% if f.min is not none %}min="{{ f.min }}"{% endif %}
+      {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %} {{ 'required' if f.required }}>
+  {% endif %}
+  {% if errors.get(f.name) %}<div class="err">{{ errors[f.name] }}</div>{% elif f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro filters_bar(filters, defaults={}) -%}
+<form class="filters" method="get">
+  {% for f in filters %}
+    {% set cur = request.args.get(f.name, defaults.get(f.name, '')) %}
+    <div class="field {{ 'grow' if f.type == 'search' }}">
+      <label for="flt_{{ f.name }}">{{ f.label }}</label>
+      {% if f.type == 'select' %}
+        <select id="flt_{{ f.name }}" name="{{ f.name }}" onchange="this.form.submit()">
+          {% for val, lab in f.options %}<option value="{{ val }}" {{ 'selected' if val|string == cur|string }}>{{ lab }}</option>{% endfor %}
+        </select>
+      {% else %}
+        <input id="flt_{{ f.name }}" type="{{ f.type }}" name="{{ f.name }}" value="{{ cur }}" placeholder="{{ f.placeholder or '' }}"
+          {% if f.type == 'date' %}onchange="this.form.submit()"{% endif %}>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <button class="btn" type="submit">Filter</button>
+  {% if request.args %}<a class="btn" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+{%- endmacro %}
+
+{% macro pager(page) -%}
+{% if page.pages > 1 or page.total > 0 %}
+{% set args = request.args.to_dict() %}{% set _ = args.pop('page', None) %}
+<div class="pager">
+  <span>{{ (page.page - 1) * page.per_page + 1 if page.total else 0 }}–{{ [page.page * page.per_page, page.total]|min }} of {{ page.total }}</span>
+  {% if page.pages > 1 %}
+  <span class="pages">
+    {% if page.has_prev %}<a class="btn sm" href="{{ url_for(request.endpoint, page=page.prev_num, **dict(request.view_args, **args)) }}">‹ Prev</a>{% endif %}
+    <span class="btn sm" aria-current="page">Page {{ page.page }} / {{ page.pages }}</span>
+    {% if page.has_next %}<a class="btn sm" href="{{ url_for(request.endpoint, page=page.next_num, **dict(request.view_args, **args)) }}">Next ›</a>{% endif %}
+  </span>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro chart(data, kind='col', height=240, table_label='Category') -%}
+<div class="chart" data-kind="{{ kind }}" data-height="{{ height }}" data-chart='{{ data|tojson }}'></div>
+<details class="table-view">
+  <summary>View as table</summary>
+  <table class="t compact"><thead><tr><th>{{ table_label }}</th><th class="num">Value</th></tr></thead><tbody>
+  {% for i in range(data['labels']|length) %}<tr><td>{{ data['labels'][i] }}</td><td class="num">{{ data['values'][i]|cop }}</td></tr>{% endfor %}
+  </tbody></table>
+</details>
+{%- endmacro %}
+
+{% macro kpi(label, value, meta='', href=None) -%}
+{% if href %}<a class="kpi" href="{{ href }}">{% else %}<div class="kpi">{% endif %}
+  <div class="lbl">{{ label }}</div>
+  <div class="val">{{ value }}</div>
+  {% if meta %}<div class="meta">{{ meta }}</div>{% endif %}
+{% if href %}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+
+{% macro steps(statuses, current) -%}
+{% set idx = statuses.index(current) if current in statuses else -1 %}
+<div class="steps">
+  {% for s in statuses %}<div class="s {{ 'done' if loop.index0 < idx }} {{ 'cur' if loop.index0 == idx }}">{{ s }}</div>{% endfor %}
+</div>
+{%- endmacro %}

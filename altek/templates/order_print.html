@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ o.invoice_number or o.number }} · ALTEK</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body style="background:var(--bg)">
+<div class="doc-bar"><button class="btn primary" onclick="window.print()">Print / save as PDF</button>
+  <a class="btn" href="{{ url_for('sales.order_detail', oid=o.id) }}">Back to order</a></div>
+<div class="doc">
+  <div class="head">
+    <div>
+      <div class="brandline">ALT<i>E</i>K</div>
+      <div class="small" style="margin-top:6px">{{ company }} · NIT {{ nit }}<br>{{ o.location.name if o.location }} · {{ o.location.address if o.location }}</div>
+    </div>
+    <div style="text-align:right">
+      <h1>{{ 'Factura electrónica' if o.invoice_number else 'Cotización' }}</h1>
+      <div style="font-size:16px;font-weight:650">{{ o.invoice_number or o.number }}</div>
+      <div class="small">Fecha: {{ (o.invoice_date or o.order_date)|fdate }}{% if o.invoice_number %}<br>Vence: {{ o.due_date|fdate }}<br>Pedido: {{ o.number }}{% else %}<br>Válida 15 días{% endif %}</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:48px;margin-bottom:24px">
+    <div><div class="small" style="color:#666">Cliente</div><strong>{{ o.customer.name }}</strong><br>
+      {{ o.customer.id_type }} {{ o.customer.id_number }}<br>{{ o.customer.address }}, {{ o.customer.city }}<br>{{ o.customer.phone }}</div>
+    <div><div class="small" style="color:#666">Entrega</div>{{ o.install_address or o.customer.address }}<br>
+      Fecha comprometida: {{ o.promised_date|fdate }}<br>Instalación: {{ 'Sí' if o.installation else 'No' }}</div>
+    {% if o.sales_rep %}<div><div class="small" style="color:#666">Asesor</div>{{ o.sales_rep.full_name }}</div>{% endif %}
+  </div>
+  <table class="t">
+    <thead><tr><th>Referencia</th><th>Descripción</th><th class="num">Cant.</th><th class="num">Valor unitario</th><th class="num">Dto.</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for l in o.lines %}
+      <tr><td>{{ l.product.sku }}</td><td>{{ l.product.name }}</td><td class="num">{{ l.qty|num }} {{ l.product.uom }}</td>
+        <td class="num">{{ l.unit_price|cop }}</td><td class="num">{{ (l.discount_pct|num ~ '%') if l.discount_pct else '' }}</td><td class="num">{{ l.line_total|cop }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <div class="totals">
+    <div><span>Subtotal</span><span>{{ o.subtotal|cop }}</span></div>
+    <div><span>IVA 19%</span><span>{{ o.iva|cop }}</span></div>
+    <div class="grand"><span>Total COP</span><span>{{ o.total|cop }}</span></div>
+    {% if o.amount_paid %}<div><span>Abonos</span><span>{{ o.amount_paid|cop }}</span></div>
+    <div><span>Saldo</span><span>{{ o.balance|cop }}</span></div>{% endif %}
+  </div>
+  <p class="small" style="margin-top:36px;color:#666">{% if not o.invoice_number %}Condiciones: 50% de anticipo para iniciar producción, saldo contra entrega. Tiempos de entrega sujetos a confirmación de planta. {% endif %}Documento generado por ALTEK ERP (demostración). No es una factura electrónica válida ante la DIAN.</p>
+</div>
+</body>
+</html>

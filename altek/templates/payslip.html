@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desprendible {{ r.period }} · {{ e.full_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body style="background:var(--bg)">
+<div class="doc-bar"><button class="btn primary" onclick="window.print()">Print / save as PDF</button>
+  <a class="btn" href="{{ url_for('hr.run_detail', rid=r.id) }}">Back to run</a></div>
+<div class="doc">
+  <div class="head">
+    <div><div class="brandline">ALT<i>E</i>K</div><div class="small" style="margin-top:6px">{{ company }} · NIT {{ nit }}</div></div>
+    <div style="text-align:right"><h1>Comprobante de nómina</h1><div style="font-size:16px;font-weight:650">{{ r.period }}</div>
+      <div class="small">{{ r.period_start|fdate }} – {{ r.period_end|fdate }} · {{ r.status }}</div></div>
+  </div>
+  <div style="display:flex;gap:48px;margin-bottom:24px">
+    <div><div class="small" style="color:#666">Empleado</div><strong>{{ e.full_name }}</strong><br>CC {{ e.doc_id }}<br>{{ e.position }} · {{ e.department }}</div>
+    <div><div class="small" style="color:#666">Contrato</div>{{ e.contract_type }}<br>Ingreso: {{ e.hire_date|fdate }}<br>Salario básico: {{ s.base_salary|cop }}</div>
+    <div><div class="small" style="color:#666">Seguridad social</div>EPS {{ e.eps }}<br>Pensión {{ e.pension_fund }}<br>ARL clase {{ e.arl_class }}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+    <table class="t"><thead><tr><th>Devengados</th><th class="num">Valor</th></tr></thead><tbody>
+      <tr><td>Salario ({{ s.days|num }} días)</td><td class="num">{{ s.salary_earned|cop }}</td></tr>
+      {% if s.transport %}<tr><td>Auxilio de transporte</td><td class="num">{{ s.transport|cop }}</td></tr>{% endif %}
+      {% if s.overtime_pay %}<tr><td>Horas extra diurnas ({{ s.overtime_hours|num }} h)</td><td class="num">{{ s.overtime_pay|cop }}</td></tr>{% endif %}
+      {% if s.commission %}<tr><td>Comisiones</td><td class="num">{{ s.commission|cop }}</td></tr>{% endif %}
+    </tbody><tfoot><tr><td>Total devengado</td><td class="num">{{ s.gross|cop }}</td></tr></tfoot></table>
+    <table class="t"><thead><tr><th>Deducciones</th><th class="num">Valor</th></tr></thead><tbody>
+      <tr><td>Salud 4%</td><td class="num">{{ s.health_emp|cop }}</td></tr>
+      <tr><td>Pensión 4%</td><td class="num">{{ s.pension_emp|cop }}</td></tr>
+      {% if s.solidarity %}<tr><td>Fondo de solidaridad pensional</td><td class="num">{{ s.solidarity|cop }}</td></tr>{% endif %}
+      {% if s.other_deductions %}<tr><td>Otras deducciones (libranzas, préstamos)</td><td class="num">{{ s.other_deductions|cop }}</td></tr>{% endif %}
+    </tbody><tfoot><tr><td>Total deducciones</td><td class="num">{{ s.total_deductions|cop }}</td></tr></tfoot></table>
+  </div>
+  <div class="totals"><div class="grand"><span>Neto a pagar</span><span>{{ s.net|cop }}</span></div>
+    <div class="small"><span>Consignado a</span><span>{{ e.bank }} {{ e.bank_account }}</span></div></div>
+  <p class="small" style="margin-top:36px;color:#666">IBC: {{ s.ibc|cop }}. Documento generado por ALTEK ERP (demostración).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Payroll settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{{ url_for('hr.payroll') }}">Payroll</a> /</div><h1>Payroll settings</h1>
+  <div class="sub">Legal values change every January, and some mid-year — confirm them against the current decree before approving a run.</div></div></div>
+<div class="card" style="max-width:720px"><div class="bd">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      {% for k, label in keys %}<div class="field"><label for="{{ k }}">{{ label }}</label><input id="{{ k }}" name="{{ k }}" type="number" step="any" min="0" value="{{ values[k] }}" required></div>{% endfor %}
+    </div>
+    <p class="small muted" style="margin-top:14px">Defaults: SMMLV $1,750,905 and transport allowance $249,095 (Decreto 1470 de 2025, for 2026). 210 hours/month reflects the 42-hour week in force from July 2026.</p>
+    <div class="form-actions"><button class="btn primary" type="submit">Save</button><a class="btn" href="{{ url_for('hr.payroll') }}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}

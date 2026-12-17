@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_m.html" import kpi, chart %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Good {{ 'morning' if now_hour < 12 else 'afternoon' if now_hour < 18 else 'evening' }}, {{ g.user.full_name.split()[0] }}</h1>
+    <div class="sub">{{ T.strftime('%A %d %B %Y') }} · figures in COP, revenue ex-IVA</div>
+  </div>
+  <div class="actions">
+    {% if can('sales') %}<a class="btn primary" href="{{ url_for('sales.order_new') }}">New quote</a>{% endif %}
+  </div>
+</div>
+
+<div class="kpis">
+  {% if can('sales') %}
+  {% set ch = mtd_change %}
+  {{ kpi('Invoiced this month', this_m|cop(true),
+         ('%s%.0f%% vs same days last month'|format('+' if ch >= 0 else '', ch)) if ch is not none else 'No invoices last month to compare',
+         url_for('reports.sales', period='mtd') if can('reports') else None) }}
+  {{ kpi('Open orders', open_orders|length, (open_value|cop(true)) ~ ' to deliver', url_for('sales.orders', status='open')) }}
+  {{ kpi('Quotes in pipeline', quotes|length, (quotes_value|cop(true)) ~ ' quoted', url_for('sales.orders', status='Quote')) }}
+  {% endif %}
+  {% if can('finance') %}
+  {{ kpi('Receivables', ar_total|cop(true), (ar_overdue|cop(true)) ~ ' overdue', url_for('finance.receivables')) }}
+  {% endif %}
+  {% if can('inventory') %}
+  {{ kpi('Inventory value', inv_value|cop(true), low_count ~ ' items below minimum', url_for('inventory.stock', low=1, kind='raw')) }}
+  {% endif %}
+  {% if can('production') %}
+  {{ kpi('Production orders open', prod_open_count, (prod_late|length) ~ ' past due date', url_for('production.board')) }}
+  {% endif %}
+  {% if can('hr') and last_run %}
+  {{ kpi('Payroll ' ~ last_run.period, last_run.total_employer_cost|cop(true), 'Total employer cost · ' ~ last_run.status, url_for('hr.run_detail', rid=last_run.id)) }}
+  {% endif %}
+</div>
+
+{% if can('sales') %}
+<div class="grid g-2-1" style="margin-bottom:16px">
+  <div class="card">
+    <div class="hd"><h2>Invoiced revenue by month</h2><span class="sub">Last 12 months · {{ rev_12m|cop(true) }} total</span></div>
+    <div class="bd">{{ chart(dict(chart_rev, partialLast=true), 'col', 250, 'Month') }}</div>
+  </div>
+  <div class="card">
+    <div class="hd"><h2>Revenue by product line</h2><span class="sub">Last 12 months</span></div>
+    <div class="bd">{{ chart(chart_line, 'bar', 0, 'Line') }}</div>
+    <div class="hd" style="padding-top:4px"><h2>Revenue by location</h2></div>
+    <div class="bd">{{ chart(chart_loc, 'bar', 0, 'Location') }}</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid g2">
+  {% if can('sales') %}
+  <div class="card">
+    <div class="hd"><h2>Due for delivery in the next 14 days</h2><a class="small" href="{{ url_for('sales.deliveries') }}">All deliveries</a></div>
+    {% if upcoming %}
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Customer</th><th>Promised</th><th>Status</th></tr></thead><tbody>
+    {% for o in upcoming %}
+      <tr><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a></td><td>{{ o.customer.name }}</td>
+        <td class="nowrap {{ 'muted' if o.promised_date >= T }}" {% if o.promised_date < T %}style="color:var(--bad)"{% endif %}>{{ o.promised_date|fdate }}{% if o.promised_date < T %} · late{% endif %}</td>
+        <td>{{ o.status|badge }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">Nothing promised in the next two weeks.</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if can('inventory') %}
+  <div class="card">
+    <div class="hd"><h2>Below minimum stock</h2><a class="small" href="{{ url_for('production.planning') if can('production') else url_for('inventory.stock', low=1) }}">Plan purchases</a></div>
+    {% if low %}
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>Item</th><th class="num">On hand</th><th class="num">Minimum</th><th style="width:90px">Level</th></tr></thead><tbody>
+    {% for r in low %}
+      <tr><td><a href="{{ url_for('inventory.product_detail', pid=r.product.id) }}">{{ r.product.name }}</a></td>
+        <td class="num">{{ r.on_hand|num }} {{ r.product.uom }}</td><td class="num">{{ r.reorder|num }}</td>
+        <td><div class="meter" title="{{ (r.pct * 100)|round|int }}% of minimum"><i style="width:{{ [r.pct * 100, 100]|min }}%"></i></div></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">Every item is above its minimum.</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if can('production') %}
+  <div class="card">
+    <div class="hd"><h2>Production in progress</h2><a class="small" href="{{ url_for('production.board') }}">Board</a></div>
+    {% if prod_open %}
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Product</th><th>Stage</th><th>Due</th></tr></thead><tbody>
+    {% for p in prod_open %}
+      <tr><td><a href="{{ url_for('production.detail', pid=p.id) }}">{{ p.number }}</a></td><td>{{ p.qty|num }} × {{ p.product.name }}</td>
+        <td>{{ p.stage or p.status }}</td>
+        <td class="nowrap" {% if p.due_date and p.due_date < T %}style="color:var(--bad)"{% endif %}>{{ p.due_date|fdate }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">No open production orders.</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if can('sales') %}
+  <div class="card">
+    <div class="hd"><h2>Latest orders and quotes</h2><a class="small" href="{{ url_for('sales.orders') }}">All orders</a></div>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Customer</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>
+    {% for o in recent %}
+      <tr><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a><div class="small muted">{{ o.order_date|fdate }}</div></td>
+        <td>{{ o.customer.name }}<div class="small muted">{{ o.location.name if o.location }}</div></td>
+        <td class="num">{{ o.total|cop }}</td><td>{{ o.status|badge }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

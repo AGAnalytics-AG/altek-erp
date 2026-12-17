@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_m.html" import kpi %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('inventory.products', kind=p.kind) }}">{{ 'Products' if p.kind == 'finished' else 'Raw materials' }}</a> / {{ p.sku }}</div>
+    <h1>{{ p.name }} {% if not p.active %}<span class="badge badge-muted">Inactive</span>{% endif %}</h1>
+    <div class="sub">{% if p.kind == 'finished' %}{{ p.line }} · {{ p.category }}{% if p.made_to_order %} · made to order, {{ p.lead_time_days }} days{% endif %}{% else %}{{ p.category }} · per {{ p.uom }}{% if p.supplier %} · <a href="{{ url_for('purchasing.supplier_detail', sid=p.supplier_id) }}">{{ p.supplier.name }}</a>{% endif %}{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('inventory.product_edit', pid=p.id) }}">Edit</a>
+    <a class="btn" href="{{ url_for('inventory.adjust', product=p.id) }}">Count adjustment</a>
+    {% if p.kind == 'finished' and can('production') %}<a class="btn primary" href="{{ url_for('production.new', product=p.id) }}">Plan production</a>{% endif %}
+    {% if p.kind == 'raw' and can('purchasing') and p.supplier_id %}<a class="btn primary" href="{{ url_for('purchasing.po_new', supplier=p.supplier_id) }}">Order from supplier</a>{% endif %}
+  </div>
+</div>
+<div class="kpis">
+  {% set total = levels.values()|sum %}
+  {{ kpi('On hand', total|num ~ ' ' ~ p.uom, 'Value ' ~ (total * p.unit_cost)|cop) }}
+  {% if p.kind == 'finished' %}
+    {{ kpi('Committed to orders', committed|num, 'Free: ' ~ (total - committed)|num) }}
+    {{ kpi('List price', p.price|cop, 'ex-IVA') }}
+    {{ kpi('Standard cost', p.unit_cost|cop, ('Margin %.1f%%'|format(p.margin_pct)) if p.margin_pct is not none else '') }}
+    {{ kpi('Units delivered', units_sold|num, 'All time') }}
+  {% else %}
+    {{ kpi('Unit cost', p.unit_cost|cop, 'Moving average') }}
+    {{ kpi('Reorder point', p.reorder_point|num ~ ' ' ~ p.uom, 'At the plant') }}
+    {{ kpi('Used in', used_in|length ~ ' products', 'Bill of materials') }}
+  {% endif %}
+</div>
+<div class="grid g-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="hd"><h2>Stock by location</h2></div>
+      <div class="table-wrap"><table class="t compact"><thead><tr><th>Location</th><th class="num">On hand</th><th class="num">Value</th></tr></thead><tbody>
+      {% for l in locations %}<tr><td>{{ l.name }}</td><td class="num">{{ levels.get(l.id, 0)|num }} {{ p.uom }}</td><td class="num">{{ (levels.get(l.id, 0) * p.unit_cost)|cop }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+
+    {% if p.kind == 'finished' %}
+    <div class="card" id="bom">
+      <div class="hd"><h2>Bill of materials</h2><span class="sub">Materials {{ bom_cost|cop }} × {{ '%.1f'|format(labor_factor) }} for plant labour & overhead = {{ (bom_cost * labor_factor)|cop }}</span></div>
+      {% if p.bom_lines %}
+      <div class="table-wrap"><table class="t compact"><thead><tr><th>Component</th><th class="num">Qty per unit</th><th class="num">Unit cost</th><th class="num">Cost</th><th></th></tr></thead><tbody>
+      {% for b in p.bom_lines %}
+        <tr><td><a href="{{ url_for('inventory.product_detail', pid=b.component_id) }}">{{ b.component.name }}</a></td>
+          <td class="num">{{ b.qty|num }} {{ b.component.uom }}</td><td class="num">{{ b.component.unit_cost|cop }}</td><td class="num">{{ (b.qty * b.component.unit_cost)|cop }}</td>
+          <td><form method="post" action="{{ url_for('inventory.bom_delete', pid=p.id, bid=b.id) }}" class="inline" data-confirm="Remove {{ b.component.name }}?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm link" type="submit">Remove</button></form></td></tr>
+      {% endfor %}
+      </tbody></table></div>
+      {% else %}<div class="empty">No components yet — production of this item won't consume any materials.</div>{% endif %}
+      <div class="bd" style="border-top:1px solid var(--line)">
+        <form method="post" action="{{ url_for('inventory.bom_add', pid=p.id) }}" class="filters" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field grow"><label for="component_id">Add or change component</label>
+            <select id="component_id" name="component_id" required><option value="">Choose a raw material…</option>
+              {% for r in raws %}<option value="{{ r.id }}">{{ r.category }} — {{ r.name }} ({{ r.uom }})</option>{% endfor %}</select></div>
+          <div class="field" style="min-width:110px"><label for="qty">Qty per unit</label><input id="qty" name="qty" type="number" step="any" min="0" required></div>
+          <button class="btn" type="submit">Save component</button>
+        </form>
+      </div>
+    </div>
+    {% if open_production %}
+    <div class="card"><div class="hd"><h2>Open production</h2></div>
+      <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th class="num">Qty</th><th>Status</th><th>Due</th></tr></thead><tbody>
+      {% for po in open_production %}<tr><td><a href="{{ url_for('production.detail', pid=po.id) }}">{{ po.number }}</a></td><td class="num">{{ po.qty|num }}</td><td>{{ po.status|badge }}</td><td>{{ po.due_date|fdate }}</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    {% endif %}
+    {% else %}
+    <div class="card"><div class="hd"><h2>Used in</h2></div>
+      {% if used_in %}<div class="table-wrap"><table class="t compact"><thead><tr><th>Product</th><th class="num">Qty per unit</th></tr></thead><tbody>
+      {% for b in used_in %}<tr><td><a href="{{ url_for('inventory.product_detail', pid=b.product_id) }}">{{ b.product.name }}</a></td><td class="num">{{ b.qty|num }} {{ p.uom }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="empty">Not used in any bill of materials.</div>{% endif %}
+    </div>
+    {% if open_po_lines %}
+    <div class="card"><div class="hd"><h2>On order</h2></div>
+      <div class="table-wrap"><table class="t compact"><thead><tr><th>PO</th><th>Status</th><th class="num">Ordered</th><th class="num">Outstanding</th><th>Expected</th></tr></thead><tbody>
+      {% for l in open_po_lines %}<tr><td><a href="{{ url_for('purchasing.po_detail', pid=l.po_id) }}">{{ l.po.number }}</a></td><td>{{ l.po.status|badge }}</td>
+        <td class="num">{{ l.qty|num }}</td><td class="num">{{ l.remaining|num }}</td><td>{{ l.po.expected_date|fdate }}</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    {% endif %}
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="hd"><h2>Recent movements</h2><a class="small" href="{{ url_for('inventory.movements', q=p.sku) }}">All</a></div>
+    {% if moves %}
+    <div class="table-wrap"><table class="t compact"><tbody>
+    {% for m in moves %}<tr><td><div class="small muted">{{ m.at|fdatetime }} · {{ m.location.code }}</div>{{ kind_label.get(m.kind, m.kind) }}{% if m.reference and m.reference != 'OPENING' %} · {{ m.reference }}{% endif %}{% if m.lot %} · lot {{ m.lot }}{% endif %}</td>
+      <td class="num" style="color:{{ 'var(--good)' if m.qty > 0 else 'var(--ink)' }}">{{ '+' if m.qty > 0 }}{{ m.qty|num }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">No movements yet.</div>{% endif %}
+  </div>
+</div>
+{% if p.description %}<div class="card" style="margin-top:16px"><div class="bd">{{ p.description }}</div></div>{% endif %}
+{% endblock %}
