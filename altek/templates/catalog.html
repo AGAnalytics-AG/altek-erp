@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Catalog') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _('Catalog') }}</h1>
+    <div class="sub">{{ _('{n} products · list prices ex-IVA · photos from altek.com.co', n=products|length) }}</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('inventory.products') }}">{{ _('Table view') }}</a>
+    {% if can('sales') %}<a class="btn primary" href="{{ url_for('sales.order_new') }}">{{ _('New quote') }}</a>{% endif %}
+  </div>
+</div>
+<form class="filters" method="get">
+  <div class="field"><label for="line">{{ _('Line') }}</label>
+    <select id="line" name="line" onchange="this.form.submit()"><option value="">{{ _('All lines') }}</option>
+      {% for l in lines %}<option value="{{ l }}" {{ 'selected' if request.args.get('line') == l }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field grow"><label for="q">{{ _('Search') }}</label><input id="q" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Name, SKU, category') }}"></div>
+  <button class="btn" type="submit">{{ _('Filter') }}</button>
+</form>
+{% if products %}
+<div class="catalog">
+  {% for p in products %}
+  <a class="tile" href="{{ url_for('inventory.product_detail', pid=p.id) }}">
+    {% if p.photo %}<img src="{{ p.photo }}" alt="{{ p.name }}" loading="lazy" onerror="this.style.visibility='hidden'">{% else %}<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">{% endif %}
+    <div class="tx">
+      <div class="meta">{{ p.line }} · {{ p.category }}</div>
+      <div class="nm">{{ p.name }}</div>
+      <div class="meta">{{ p.sku }}</div>
+      <div class="pr"><strong>{{ p.price|cop }}</strong>
+        <span class="small">{% if p.made_to_order %}<span class="badge badge-neutral">{{ _('Made to order · {d} days', d=p.lead_time_days) }}</span>
+          {% elif free[p.id] > 0 %}<span class="badge badge-good">{{ _('{n} available', n=free[p.id]|num) }}</span>
+          {% else %}<span class="badge badge-warn">{{ _('Out of stock') }}</span>{% endif %}</span></div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}<div class="card"><div class="empty">{{ _('Nothing matches these filters.') }}</div></div>{% endif %}
+{% endblock %}

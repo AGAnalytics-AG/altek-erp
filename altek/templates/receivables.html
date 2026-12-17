@@ -1,30 +1,30 @@
 {% extends "base.html" %}
 {% from "_m.html" import kpi %}
-{% block title %}Receivables{% endblock %}
+{% block title %}{{ _('Receivables') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Accounts receivable</h1><div class="sub">Invoiced balances by how far past due they are. Amounts include IVA.</div></div>
-  <div class="actions"><a class="btn" href="{{ url_for('reports.export', what='orders') }}">Export orders CSV</a></div></div>
+<div class="page-head"><div><h1>{{ _('Accounts receivable') }}</h1><div class="sub">{{ _('Invoiced balances by how far past due they are. Amounts include IVA.') }}</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('reports.export', what='orders') }}">{{ _('Export orders CSV') }}</a></div></div>
 <div class="kpis">
-  {{ kpi('Total outstanding', grand|cop(true), invoices|length ~ ' open invoices') }}
-  {% for b in buckets %}{{ kpi(('Not yet due' if b == 'Current' else b ~ ' days overdue'), totals[b]|cop(true), ('%.0f%% of total'|format(totals[b] / grand * 100)) if grand else '') }}{% endfor %}
-  {{ kpi('Customer deposits held', deposits|cop(true), deposit_count ~ ' orders not yet delivered') }}
+  {{ kpi(_('Total outstanding'), grand|cop(true), _('{n} open invoices', n=invoices|length)) }}
+  {% for b in buckets %}{{ kpi((_('Not yet due') if b == 'Current' else _('{range} days overdue', range=b)), totals[b]|cop(true), _('{pct} of total', pct=(totals[b] / grand * 100)|pct(0)) if grand else '') }}{% endfor %}
+  {{ kpi(_('Customer deposits held'), deposits|cop(true), _('{n} orders not yet delivered', n=deposit_count)) }}
 </div>
 <div class="card" style="margin-bottom:16px">
-  <div class="hd"><h2>Aging by customer</h2></div>
+  <div class="hd"><h2>{{ _('Aging by customer') }}</h2></div>
   {% if rows %}
-  <div class="table-wrap"><table class="t"><thead><tr><th>Customer</th>{% for b in buckets %}<th class="num">{{ 'Current' if b == 'Current' else b }}</th>{% endfor %}<th class="num">Total</th></tr></thead><tbody>
-  {% for r in rows %}<tr><td><a href="{{ url_for('sales.customer_detail', cid=r.c.id) }}">{{ r.c.name }}</a><div class="small muted">{{ r.c.ctype }} · {{ r.c.payment_terms }} days</div></td>
+  <div class="table-wrap"><table class="t"><thead><tr><th>{{ _('Customer') }}</th>{% for b in buckets %}<th class="num">{{ _('Current') if b == 'Current' else b }}</th>{% endfor %}<th class="num">{{ _('Total') }}</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><a href="{{ url_for('sales.customer_detail', cid=r.c.id) }}">{{ r.c.name }}</a><div class="small muted">{{ _(r.c.ctype) }} · {{ _('{n} days', n=r.c.payment_terms) }}</div></td>
     {% for b in buckets %}<td class="num {{ 'muted' if not r[b] }}" {% if r[b] and b in ('61–90', '90+') %}style="color:var(--bad)"{% endif %}>{{ r[b]|cop if r[b] else '—' }}</td>{% endfor %}
     <td class="num"><strong>{{ r.total|cop }}</strong></td></tr>{% endfor %}
-  </tbody><tfoot><tr><td>Total</td>{% for b in buckets %}<td class="num">{{ totals[b]|cop }}</td>{% endfor %}<td class="num">{{ grand|cop }}</td></tr></tfoot></table></div>
-  {% else %}<div class="empty">No outstanding invoices.</div>{% endif %}
+  </tbody><tfoot><tr><td>{{ _('Total') }}</td>{% for b in buckets %}<td class="num">{{ totals[b]|cop }}</td>{% endfor %}<td class="num">{{ grand|cop }}</td></tr></tfoot></table></div>
+  {% else %}<div class="empty">{{ _('No outstanding invoices.') }}</div>{% endif %}
 </div>
 <div class="card">
-  <div class="hd"><h2>Open invoices</h2></div>
+  <div class="hd"><h2>{{ _('Open invoices') }}</h2></div>
   {% if invoices %}
-  <div class="table-wrap"><table class="t compact"><thead><tr><th>Invoice</th><th>Order</th><th>Customer</th><th>Issued</th><th>Due</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Invoice') }}</th><th>{{ _('Order') }}</th><th>{{ _('Customer') }}</th><th>{{ _('Issued') }}</th><th>{{ _('Due') }}</th><th class="num">{{ _('Total') }}</th><th class="num">{{ _('Paid') }}</th><th class="num">{{ _('Balance') }}</th></tr></thead><tbody>
   {% for o in invoices %}<tr><td>{{ o.invoice_number }}</td><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a></td><td>{{ o.customer.name }}</td>
-    <td>{{ o.invoice_date|fdate }}</td><td class="nowrap" {% if o.due_date < T %}style="color:var(--bad)"{% endif %}>{{ o.due_date|fdate }}{% if o.due_date < T %} · {{ (T - o.due_date).days }}d{% endif %}</td>
+    <td>{{ o.invoice_date|fdate }}</td><td class="nowrap" {% if o.due_date < T %}style="color:var(--bad)"{% endif %}>{{ o.due_date|fdate }}{% if o.due_date < T %} · {{ _('{n}d', n=(T - o.due_date).days) }}{% endif %}</td>
     <td class="num">{{ o.total|cop }}</td><td class="num">{{ o.amount_paid|cop }}</td><td class="num"><strong>{{ o.balance|cop }}</strong></td></tr>{% endfor %}
   </tbody></table></div>
   {% endif %}

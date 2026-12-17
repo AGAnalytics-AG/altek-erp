@@ -6,16 +6,16 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body style="background:var(--bg)">
-<div class="doc-bar"><button class="btn primary" onclick="window.print()">Print / save as PDF</button>
-  <a class="btn" href="{{ url_for('hr.run_detail', rid=r.id) }}">Back to run</a></div>
+<div class="doc-bar"><button class="btn primary" onclick="window.print()">{{ _('Print / save as PDF') }}</button>
+  <a class="btn" href="{{ url_for('hr.run_detail', rid=r.id) }}">{{ _('Back to run') }}</a></div>
 <div class="doc">
   <div class="head">
     <div><div class="brandline">ALT<i>E</i>K</div><div class="small" style="margin-top:6px">{{ company }} · NIT {{ nit }}</div></div>
     <div style="text-align:right"><h1>Comprobante de nómina</h1><div style="font-size:16px;font-weight:650">{{ r.period }}</div>
-      <div class="small">{{ r.period_start|fdate }} – {{ r.period_end|fdate }} · {{ r.status }}</div></div>
+      <div class="small">{{ r.period_start|fdate }} – {{ r.period_end|fdate }} · {{ _(r.status) }}</div></div>
   </div>
   <div style="display:flex;gap:48px;margin-bottom:24px">
-    <div><div class="small" style="color:#666">Empleado</div><strong>{{ e.full_name }}</strong><br>CC {{ e.doc_id }}<br>{{ e.position }} · {{ e.department }}</div>
+    <div><div class="small" style="color:#666">Empleado</div><strong>{{ e.full_name }}</strong><br>CC {{ e.doc_id }}<br>{{ _(e.position) }} · {{ _(e.department) }}</div>
     <div><div class="small" style="color:#666">Contrato</div>{{ e.contract_type }}<br>Ingreso: {{ e.hire_date|fdate }}<br>Salario básico: {{ s.base_salary|cop }}</div>
     <div><div class="small" style="color:#666">Seguridad social</div>EPS {{ e.eps }}<br>Pensión {{ e.pension_fund }}<br>ARL clase {{ e.arl_class }}</div>
   </div>

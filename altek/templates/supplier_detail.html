@@ -3,27 +3,27 @@
 {% block title %}{{ s.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><div class="crumbs"><a href="{{ url_for('purchasing.suppliers') }}">Suppliers</a> /</div>
-    <h1>{{ s.name }} {% if not s.active %}<span class="badge badge-muted">Inactive</span>{% endif %}</h1>
-    <div class="sub">{{ s.category }} · {{ s.city }}, {{ s.country }} · NIT {{ s.nit or '—' }}</div></div>
-  <div class="actions"><a class="btn" href="{{ url_for('purchasing.supplier_edit', sid=s.id) }}">Edit</a>
-    <a class="btn primary" href="{{ url_for('purchasing.po_new', supplier=s.id) }}">New purchase order</a></div>
+  <div><div class="crumbs"><a href="{{ url_for('purchasing.suppliers') }}">{{ _('Suppliers') }}</a> /</div>
+    <h1>{{ s.name }} {% if not s.active %}<span class="badge badge-muted">{{ _('Inactive') }}</span>{% endif %}</h1>
+    <div class="sub">{{ _(s.category) }} · {{ s.city }}, {{ s.country }} · NIT {{ s.nit or '—' }}</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('purchasing.supplier_edit', sid=s.id) }}">{{ _('Edit') }}</a>
+    <a class="btn primary" href="{{ url_for('purchasing.po_new', supplier=s.id) }}">{{ _('New purchase order') }}</a></div>
 </div>
 <div class="kpis">
-  {{ kpi('Purchased (received, ex-IVA)', spend|cop(true), pos|length ~ ' purchase orders') }}
-  {{ kpi('Owed', owed|cop(true), 'Terms ' ~ s.payment_terms ~ ' days') }}
-  {{ kpi('Contact', s.contact_name or '—', (s.phone or '') ~ (' · ' ~ s.email if s.email else '')) }}
+  {{ kpi(_('Purchased (received, ex-IVA)'), spend|cop(true), _('{n} purchase orders', n=pos|length)) }}
+  {{ kpi(_('Owed'), owed|cop(true), _('Terms {n} days', n=s.payment_terms)) }}
+  {{ kpi(_('Contact'), s.contact_name or '—', (s.phone or '') ~ (' · ' ~ s.email if s.email else '')) }}
 </div>
 <div class="grid g-2-1">
-  <div class="card"><div class="hd"><h2>Purchase orders</h2></div>
-    {% if pos %}<div class="table-wrap"><table class="t compact"><thead><tr><th>PO</th><th>Created</th><th>Status</th><th class="num">Total</th><th class="num">Owed</th><th>Due</th></tr></thead><tbody>
+  <div class="card"><div class="hd"><h2>{{ _('Purchase orders') }}</h2></div>
+    {% if pos %}<div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('PO') }}</th><th>{{ _('Created') }}</th><th>{{ _('Status') }}</th><th class="num">{{ _('Total') }}</th><th class="num">{{ _('Owed') }}</th><th>{{ _('Due') }}</th></tr></thead><tbody>
     {% for p in pos %}<tr><td><a href="{{ url_for('purchasing.po_detail', pid=p.id) }}">{{ p.number }}</a></td><td>{{ p.created_at|fdate }}</td><td>{{ p.status|badge }}</td>
       <td class="num">{{ p.total|cop }}</td><td class="num">{{ p.balance|cop }}</td><td {% if p.balance > 1 and p.due_date and p.due_date < T %}style="color:var(--bad)"{% endif %}>{{ p.due_date|fdate }}</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<div class="empty">No purchase orders yet.</div>{% endif %}
+    </tbody></table></div>{% else %}<div class="empty">{{ _('No purchase orders yet.') }}</div>{% endif %}
   </div>
-  <div class="card"><div class="hd"><h2>Materials supplied</h2></div>
+  <div class="card"><div class="hd"><h2>{{ _('Materials supplied') }}</h2></div>
     {% if materials %}<div class="table-wrap"><table class="t compact"><tbody>{% for m in materials %}<tr><td><a href="{{ url_for('inventory.product_detail', pid=m.id) }}">{{ m.name }}</a></td><td class="num">{{ m.unit_cost|cop }} / {{ m.uom }}</td></tr>{% endfor %}</tbody></table></div>
-    {% else %}<div class="empty">No materials list this supplier as preferred.</div>{% endif %}
+    {% else %}<div class="empty">{{ _('No materials list this supplier as preferred.') }}</div>{% endif %}
     {% if s.notes %}<div class="bd" style="white-space:pre-line">{{ s.notes }}</div>{% endif %}
   </div>
 </div>

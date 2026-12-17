@@ -1,50 +1,51 @@
 {% extends "base.html" %}
 {% from "_m.html" import kpi, chart %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}{{ _('Dashboard') }}{% endblock %}
 {% block content %}
+{% set first_name = g.user.full_name.split()[0] %}
 <div class="page-head">
   <div>
-    <h1>Good {{ 'morning' if now_hour < 12 else 'afternoon' if now_hour < 18 else 'evening' }}, {{ g.user.full_name.split()[0] }}</h1>
-    <div class="sub">{{ T.strftime('%A %d %B %Y') }} · figures in COP, revenue ex-IVA</div>
+    <h1>{% if now_hour < 12 %}{{ _('Good morning, {name}', name=first_name) }}{% elif now_hour < 18 %}{{ _('Good afternoon, {name}', name=first_name) }}{% else %}{{ _('Good evening, {name}', name=first_name) }}{% endif %}</h1>
+    <div class="sub">{{ T|fdate(_('%A %d %B %Y')) }} · {{ _('figures in COP, revenue ex-IVA') }}</div>
   </div>
   <div class="actions">
-    {% if can('sales') %}<a class="btn primary" href="{{ url_for('sales.order_new') }}">New quote</a>{% endif %}
+    {% if can('sales') %}<a class="btn primary" href="{{ url_for('sales.order_new') }}">{{ _('New quote') }}</a>{% endif %}
   </div>
 </div>
 
 <div class="kpis">
   {% if can('sales') %}
   {% set ch = mtd_change %}
-  {{ kpi('Invoiced this month', this_m|cop(true),
-         ('%s%.0f%% vs same days last month'|format('+' if ch >= 0 else '', ch)) if ch is not none else 'No invoices last month to compare',
+  {{ kpi(_('Invoiced this month'), this_m|cop(true),
+         _('{pct} vs same days last month', pct=('+' if ch >= 0 else '') ~ ch|pct(0)) if ch is not none else _('No invoices last month to compare'),
          url_for('reports.sales', period='mtd') if can('reports') else None) }}
-  {{ kpi('Open orders', open_orders|length, (open_value|cop(true)) ~ ' to deliver', url_for('sales.orders', status='open')) }}
-  {{ kpi('Quotes in pipeline', quotes|length, (quotes_value|cop(true)) ~ ' quoted', url_for('sales.orders', status='Quote')) }}
+  {{ kpi(_('Open orders'), open_orders|length, _('{amount} to deliver', amount=open_value|cop(true)), url_for('sales.orders', status='open')) }}
+  {{ kpi(_('Quotes in pipeline'), quotes|length, _('{amount} quoted', amount=quotes_value|cop(true)), url_for('sales.orders', status='Quote')) }}
   {% endif %}
   {% if can('finance') %}
-  {{ kpi('Receivables', ar_total|cop(true), (ar_overdue|cop(true)) ~ ' overdue', url_for('finance.receivables')) }}
+  {{ kpi(_('Receivables'), ar_total|cop(true), _('{amount} overdue', amount=ar_overdue|cop(true)), url_for('finance.receivables')) }}
   {% endif %}
   {% if can('inventory') %}
-  {{ kpi('Inventory value', inv_value|cop(true), low_count ~ ' items below minimum', url_for('inventory.stock', low=1, kind='raw')) }}
+  {{ kpi(_('Inventory value'), inv_value|cop(true), _('{n} items below minimum', n=low_count|num), url_for('inventory.stock', low=1, kind='raw')) }}
   {% endif %}
   {% if can('production') %}
-  {{ kpi('Production orders open', prod_open_count, (prod_late|length) ~ ' past due date', url_for('production.board')) }}
+  {{ kpi(_('Production orders open'), prod_open_count, _('{n} past due date', n=prod_late|length), url_for('production.board')) }}
   {% endif %}
   {% if can('hr') and last_run %}
-  {{ kpi('Payroll ' ~ last_run.period, last_run.total_employer_cost|cop(true), 'Total employer cost · ' ~ last_run.status, url_for('hr.run_detail', rid=last_run.id)) }}
+  {{ kpi(_('Payroll {period}', period=last_run.period), last_run.total_employer_cost|cop(true), _('Total employer cost · {status}', status=_(last_run.status)), url_for('hr.run_detail', rid=last_run.id)) }}
   {% endif %}
 </div>
 
 {% if can('sales') %}
 <div class="grid g-2-1" style="margin-bottom:16px">
   <div class="card">
-    <div class="hd"><h2>Invoiced revenue by month</h2><span class="sub">Last 12 months · {{ rev_12m|cop(true) }} total</span></div>
+    <div class="hd"><h2>{{ _('Invoiced revenue by month') }}</h2><span class="sub">{{ _('Last 12 months · {amount} total', amount=rev_12m|cop(true)) }}</span></div>
     <div class="bd">{{ chart(dict(chart_rev, partialLast=true), 'col', 250, 'Month') }}</div>
   </div>
   <div class="card">
-    <div class="hd"><h2>Revenue by product line</h2><span class="sub">Last 12 months</span></div>
+    <div class="hd"><h2>{{ _('Revenue by product line') }}</h2><span class="sub">{{ _('Last 12 months') }}</span></div>
     <div class="bd">{{ chart(chart_line, 'bar', 0, 'Line') }}</div>
-    <div class="hd" style="padding-top:4px"><h2>Revenue by location</h2></div>
+    <div class="hd" style="padding-top:4px"><h2>{{ _('Revenue by location') }}</h2></div>
     <div class="bd">{{ chart(chart_loc, 'bar', 0, 'Location') }}</div>
   </div>
 </div>
@@ -53,53 +54,53 @@
 <div class="grid g2">
   {% if can('sales') %}
   <div class="card">
-    <div class="hd"><h2>Due for delivery in the next 14 days</h2><a class="small" href="{{ url_for('sales.deliveries') }}">All deliveries</a></div>
+    <div class="hd"><h2>{{ _('Due for delivery in the next 14 days') }}</h2><a class="small" href="{{ url_for('sales.deliveries') }}">{{ _('All deliveries') }}</a></div>
     {% if upcoming %}
-    <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Customer</th><th>Promised</th><th>Status</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Order') }}</th><th>{{ _('Customer') }}</th><th>{{ _('Promised') }}</th><th>{{ _('Status') }}</th></tr></thead><tbody>
     {% for o in upcoming %}
       <tr><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a></td><td>{{ o.customer.name }}</td>
-        <td class="nowrap {{ 'muted' if o.promised_date >= T }}" {% if o.promised_date < T %}style="color:var(--bad)"{% endif %}>{{ o.promised_date|fdate }}{% if o.promised_date < T %} · late{% endif %}</td>
+        <td class="nowrap {{ 'muted' if o.promised_date >= T }}" {% if o.promised_date < T %}style="color:var(--bad)"{% endif %}>{{ o.promised_date|fdate }}{% if o.promised_date < T %} · {{ _('late') }}{% endif %}</td>
         <td>{{ o.status|badge }}</td></tr>
     {% endfor %}
     </tbody></table></div>
-    {% else %}<div class="empty">Nothing promised in the next two weeks.</div>{% endif %}
+    {% else %}<div class="empty">{{ _('Nothing promised in the next two weeks.') }}</div>{% endif %}
   </div>
   {% endif %}
 
   {% if can('inventory') %}
   <div class="card">
-    <div class="hd"><h2>Below minimum stock</h2><a class="small" href="{{ url_for('production.planning') if can('production') else url_for('inventory.stock', low=1) }}">Plan purchases</a></div>
+    <div class="hd"><h2>{{ _('Below minimum stock') }}</h2><a class="small" href="{{ url_for('production.planning') if can('production') else url_for('inventory.stock', low=1) }}">{{ _('Plan purchases') }}</a></div>
     {% if low %}
-    <div class="table-wrap"><table class="t compact"><thead><tr><th>Item</th><th class="num">On hand</th><th class="num">Minimum</th><th style="width:90px">Level</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Item') }}</th><th class="num">{{ _('On hand') }}</th><th class="num">{{ _('Minimum') }}</th><th style="width:90px">{{ _('Level') }}</th></tr></thead><tbody>
     {% for r in low %}
       <tr><td><a href="{{ url_for('inventory.product_detail', pid=r.product.id) }}">{{ r.product.name }}</a></td>
         <td class="num">{{ r.on_hand|num }} {{ r.product.uom }}</td><td class="num">{{ r.reorder|num }}</td>
-        <td><div class="meter" title="{{ (r.pct * 100)|round|int }}% of minimum"><i style="width:{{ [r.pct * 100, 100]|min }}%"></i></div></td></tr>
+        <td><div class="meter" title="{{ _('{pct} of minimum', pct=(r.pct * 100)|pct(0)) }}"><i style="width:{{ [r.pct * 100, 100]|min }}%"></i></div></td></tr>
     {% endfor %}
     </tbody></table></div>
-    {% else %}<div class="empty">Every item is above its minimum.</div>{% endif %}
+    {% else %}<div class="empty">{{ _('Every item is above its minimum.') }}</div>{% endif %}
   </div>
   {% endif %}
 
   {% if can('production') %}
   <div class="card">
-    <div class="hd"><h2>Production in progress</h2><a class="small" href="{{ url_for('production.board') }}">Board</a></div>
+    <div class="hd"><h2>{{ _('Production in progress') }}</h2><a class="small" href="{{ url_for('production.board') }}">{{ _('Board') }}</a></div>
     {% if prod_open %}
-    <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Product</th><th>Stage</th><th>Due</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Order') }}</th><th>{{ _('Product') }}</th><th>{{ _('Stage') }}</th><th>{{ _('Due') }}</th></tr></thead><tbody>
     {% for p in prod_open %}
       <tr><td><a href="{{ url_for('production.detail', pid=p.id) }}">{{ p.number }}</a></td><td>{{ p.qty|num }} × {{ p.product.name }}</td>
-        <td>{{ p.stage or p.status }}</td>
+        <td>{{ _(p.stage or p.status) }}</td>
         <td class="nowrap" {% if p.due_date and p.due_date < T %}style="color:var(--bad)"{% endif %}>{{ p.due_date|fdate }}</td></tr>
     {% endfor %}
     </tbody></table></div>
-    {% else %}<div class="empty">No open production orders.</div>{% endif %}
+    {% else %}<div class="empty">{{ _('No open production orders.') }}</div>{% endif %}
   </div>
   {% endif %}
 
   {% if can('sales') %}
   <div class="card">
-    <div class="hd"><h2>Latest orders and quotes</h2><a class="small" href="{{ url_for('sales.orders') }}">All orders</a></div>
-    <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Customer</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>
+    <div class="hd"><h2>{{ _('Latest orders and quotes') }}</h2><a class="small" href="{{ url_for('sales.orders') }}">{{ _('All orders') }}</a></div>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Order') }}</th><th>{{ _('Customer') }}</th><th class="num">{{ _('Total') }}</th><th>{{ _('Status') }}</th></tr></thead><tbody>
     {% for o in recent %}
       <tr><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a><div class="small muted">{{ o.order_date|fdate }}</div></td>
         <td>{{ o.customer.name }}<div class="small muted">{{ o.location.name if o.location }}</div></td>

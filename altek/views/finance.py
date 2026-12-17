@@ -5,17 +5,18 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
 from .. import services as S
+from ..i18n import _, strftime
 from ..models import (
     Expense, Location, Payment, PayrollRun, PurchaseOrder, SalesOrder, SupplierPayment, db, today,
 )
-from ..ui import Col, Field, bind_form, parse_date
+from ..ui import Col, Field, bind_form, cop, parse_date
 from .common import get_or_404, last_n_months, location_choices, page_of
 
 bp = Blueprint("finance", __name__, url_prefix="/finance")
 
 EXPENSE_CATEGORIES = ["Rent", "Utilities", "Marketing", "Freight & logistics", "Maintenance", "Software & IT",
                       "Professional services", "Travel", "Insurance", "Taxes & fees", "Other"]
-BUCKETS = ["Current", "1–30", "31–60", "61–90", "90+"]
+BUCKETS = ["Current", "1–30", "31–60", "61–90", "90+"]  # "Current" is translated in the templates
 
 
 def bucket(days_overdue):
@@ -65,12 +66,12 @@ def payables():
 
 def expense_fields():
     return [
-        Field("at", "Date", "date", required=True),
-        Field("category", "Category", "select", EXPENSE_CATEGORIES, required=True),
-        Field("location_id", "Cost centre", "select_int", lambda: location_choices(False)),
-        Field("amount", "Amount (COP)", "money", required=True, min=1),
-        Field("vendor", "Paid to"),
-        Field("description", "Description", full=True),
+        Field("at", _("Date"), "date", required=True),
+        Field("category", _("Category"), "select", [(c, _(c)) for c in EXPENSE_CATEGORIES], required=True),
+        Field("location_id", _("Cost centre"), "select_int", lambda: location_choices(False)),
+        Field("amount", _("Amount (COP)"), "money", required=True, min=1),
+        Field("vendor", _("Paid to")),
+        Field("description", _("Description"), full=True),
     ]
 
 
@@ -90,23 +91,24 @@ def expenses():
     total = sum(e.amount for e in q.all())
     page = page_of(q.order_by(Expense.at.desc(), Expense.id.desc()), per_page=40)
     cols = [
-        Col("Date", lambda e: e.at, "date"),
-        Col("Category", lambda e: e.category),
-        Col("Cost centre", lambda e: e.location.code if e.location else "—"),
-        Col("Paid to", lambda e: e.vendor),
-        Col("Description", lambda e: e.description),
-        Col("Amount", lambda e: e.amount, "cop"),
-        Col("", lambda e: "Edit", link=lambda e: url_for("finance.expense_edit", xid=e.id)),
+        Col(_("Date"), lambda e: e.at, "date"),
+        Col(_("Category"), lambda e: _(e.category)),
+        Col(_("Cost centre"), lambda e: e.location.code if e.location else "—"),
+        Col(_("Paid to"), lambda e: e.vendor),
+        Col(_("Description"), lambda e: e.description),
+        Col(_("Amount"), lambda e: e.amount, "cop"),
+        Col("", lambda e: _("Edit"), link=lambda e: url_for("finance.expense_edit", xid=e.id)),
     ]
     filters = [
-        dict(name="q", label="Search", type="search", placeholder="Description or vendor"),
-        dict(name="category", label="Category", type="select", options=[("", "All categories")] + [(c, c) for c in EXPENSE_CATEGORIES]),
-        dict(name="location", label="Cost centre", type="select", options=location_choices()),
-        dict(name="from", label="Since", type="date"),
+        dict(name="q", label=_("Search"), type="search", placeholder=_("Description or vendor")),
+        dict(name="category", label=_("Category"), type="select",
+             options=[("", _("All categories"))] + [(c, _(c)) for c in EXPENSE_CATEGORIES]),
+        dict(name="location", label=_("Cost centre"), type="select", options=location_choices()),
+        dict(name="from", label=_("Since"), type="date"),
     ]
-    return render_template("list.html", title="Operating expenses", page=page, cols=cols, filters=filters,
-                           subtitle=f"Total for this filter: ${total:,.0f}",
-                           actions=[("Record expense", url_for("finance.expense_new"), "primary")])
+    return render_template("list.html", title=_("Operating expenses"), page=page, cols=cols, filters=filters,
+                           subtitle=_("Total for this filter: {amount}", amount=cop(total)),
+                           actions=[(_("Record expense"), url_for("finance.expense_new"), "primary")])
 
 
 @bp.route("/expenses/new", methods=["GET", "POST"])
@@ -122,9 +124,9 @@ def expense_new():
             db.session.flush()
             S.log("Recorded expense", "expense", e.id, f"{e.category}: ${e.amount:,.0f} {e.vendor or ''}")
             db.session.commit()
-            flash("Expense recorded.", "ok")
+            flash(_("Expense recorded."), "ok")
             return redirect(url_for("finance.expenses"))
-    return render_template("form.html", title="Record expense", fields=fields, obj=e, errors=errors,
+    return render_template("form.html", title=_("Record expense"), fields=fields, obj=e, errors=errors,
                            cancel=url_for("finance.expenses"))
 
 
@@ -138,16 +140,16 @@ def expense_edit(xid):
             S.log("Deleted expense", "expense", e.id, f"{e.category}: ${e.amount:,.0f}")
             db.session.delete(e)
             db.session.commit()
-            flash("Expense deleted.", "ok")
+            flash(_("Expense deleted."), "ok")
             return redirect(url_for("finance.expenses"))
         errors = bind_form(fields, e)
         if not errors:
             S.log("Edited expense", "expense", e.id, f"{e.category}: ${e.amount:,.0f}")
             db.session.commit()
-            flash("Expense saved.", "ok")
+            flash(_("Expense saved."), "ok")
             return redirect(url_for("finance.expenses"))
         db.session.rollback()
-    return render_template("form.html", title="Edit expense", fields=fields, obj=e, errors=errors,
+    return render_template("form.html", title=_("Edit expense"), fields=fields, obj=e, errors=errors,
                            cancel=url_for("finance.expenses"), allow_delete=True)
 
 
@@ -202,8 +204,8 @@ def pnl_by_month(months):
 def pnl():
     months = last_n_months(12)
     rows = pnl_by_month(months)
-    totals = {k: sum(r[k] for _, r in rows) for k in ("revenue", "cogs", "gross", "payroll", "expenses", "operating",
+    totals = {k: sum(r[k] for _m, r in rows) for k in ("revenue", "cogs", "gross", "payroll", "expenses", "operating",
                                                       "cash_in", "cash_out", "net_cash")}
-    pnl_chart = dict(labels=[m.strftime("%b %y") for m, _ in rows], values=[round(r["operating"]) for _, r in rows],
+    pnl_chart = dict(labels=[strftime(m, "%b %y") for m, _r in rows], values=[round(r["operating"]) for _m, r in rows],
                  fmt="cop")
     return render_template("pnl.html", rows=rows, totals=totals, pnl_chart=pnl_chart)

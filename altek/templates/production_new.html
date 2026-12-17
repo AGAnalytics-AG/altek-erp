@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}New production order{% endblock %}
+{% block title %}{{ _('New production order') }}{% endblock %}
 {% block content %}
 <div class="page-head"><div>
-  <div class="crumbs"><a href="{{ url_for('production.board') }}">Production</a> /</div>
-  <h1>New production order</h1>
-  <div class="sub">For stock or showroom replenishment. Orders for customers are created automatically when a sales order is confirmed.</div>
+  <div class="crumbs"><a href="{{ url_for('production.board') }}">{{ _('Production') }}</a> /</div>
+  <h1>{{ _('New production order') }}</h1>
+  <div class="sub">{{ _('For stock or showroom replenishment. Orders for customers are created automatically when a sales order is confirmed.') }}</div>
 </div></div>
 <div class="card" style="max-width:720px"><div class="bd">
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-grid">
-      <div class="field full"><label for="product_id">Product *</label>
-        <select id="product_id" name="product_id" required><option value="">Choose…</option>
+      <div class="field full"><label for="product_id">{{ _('Product') }} *</label>
+        <select id="product_id" name="product_id" required><option value="">{{ _('Choose…') }}</option>
           {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id == preselect }}>{{ p.line }} — {{ p.name }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="qty">Quantity *</label><input id="qty" name="qty" type="number" step="any" min="0" value="1" required></div>
-      <div class="field"><label for="due_date">Due date</label><input id="due_date" name="due_date" type="date"><div class="help">Blank = product lead time from today</div></div>
-      <div class="field full"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div>
+      <div class="field"><label for="qty">{{ _('Quantity') }} *</label><input id="qty" name="qty" type="number" step="any" min="0" value="1" required></div>
+      <div class="field"><label for="due_date">{{ _('Due date') }}</label><input id="due_date" name="due_date" type="date"><div class="help">{{ _('Blank = product lead time from today') }}</div></div>
+      <div class="field full"><label for="notes">{{ _('Notes') }}</label><textarea id="notes" name="notes"></textarea></div>
     </div>
-    <div class="form-actions"><button class="btn primary" type="submit">Plan production</button><a class="btn" href="{{ url_for('production.board') }}">Cancel</a></div>
+    <div class="form-actions"><button class="btn primary" type="submit">{{ _('Plan production') }}</button><a class="btn" href="{{ url_for('production.board') }}">{{ _('Cancel') }}</a></div>
   </form>
 </div></div>
 {% endblock %}

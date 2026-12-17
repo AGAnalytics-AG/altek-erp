@@ -1,36 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Deliveries{% endblock %}
+{% block title %}{{ _('Deliveries') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Deliveries & installations</h1>
-  <div class="sub">Confirmed orders by promised date. Orders turn Ready once their production is complete.</div></div></div>
+<div class="page-head"><div><h1>{{ _('Deliveries & installations') }}</h1>
+  <div class="sub">{{ _('Confirmed orders by promised date. Orders turn Ready once their production is complete.') }}</div></div></div>
 <div class="card" style="margin-bottom:16px">
-  <div class="hd"><h2>Open orders</h2><span class="sub">{{ open_orders|length }} orders</span></div>
+  <div class="hd"><h2>{{ _('Open orders') }}</h2><span class="sub">{{ _('{n} orders', n=open_orders|length) }}</span></div>
   {% if open_orders %}
   <div class="table-wrap"><table class="t">
-    <thead><tr><th>Promised</th><th>Order</th><th>Customer</th><th>City</th><th>Showroom</th><th>Install</th><th>Status</th><th class="num">Balance</th><th></th></tr></thead>
+    <thead><tr><th>{{ _('Promised') }}</th><th>{{ _('Order') }}</th><th>{{ _('Customer') }}</th><th>{{ _('City') }}</th><th>{{ _('Showroom') }}</th><th>{{ _('Install') }}</th><th>{{ _('Status') }}</th><th class="num">{{ _('Balance') }}</th><th></th></tr></thead>
     <tbody>
     {% for o in open_orders %}
       <tr>
-        <td class="nowrap" {% if o.promised_date and o.promised_date < T %}style="color:var(--bad)"{% endif %}>{{ o.promised_date|fdate }}{% if o.promised_date and o.promised_date < T %}<div class="small">{{ (T - o.promised_date).days }} days late</div>{% endif %}</td>
+        <td class="nowrap" {% if o.promised_date and o.promised_date < T %}style="color:var(--bad)"{% endif %}>{{ o.promised_date|fdate }}{% if o.promised_date and o.promised_date < T %}<div class="small">{{ _('{n} days late', n=(T - o.promised_date).days) }}</div>{% endif %}</td>
         <td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a></td>
         <td>{{ o.customer.name }}</td><td>{{ o.customer.city }}</td><td>{{ o.location.code if o.location }}</td>
-        <td>{{ 'Yes' if o.installation else '—' }}</td><td>{{ o.status|badge }}</td><td class="num">{{ o.balance|cop }}</td>
+        <td>{{ _('Yes') if o.installation else '—' }}</td><td>{{ o.status|badge }}</td><td class="num">{{ o.balance|cop }}</td>
         <td>{% if o.status == 'Ready' %}
-          <form method="post" action="{{ url_for('sales.order_deliver', oid=o.id) }}" class="inline" data-confirm="Mark {{ o.number }} delivered?">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm primary" type="submit">Deliver</button></form>
+          <form method="post" action="{{ url_for('sales.order_deliver', oid=o.id) }}" class="inline" data-confirm="{{ _('Mark {order} delivered?', order=o.number) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm primary" type="submit">{{ _('Deliver') }}</button></form>
         {% endif %}</td>
       </tr>
     {% endfor %}
     </tbody></table></div>
-  {% else %}<div class="empty">No open orders.</div>{% endif %}
+  {% else %}<div class="empty">{{ _('No open orders.') }}</div>{% endif %}
 </div>
 <div class="card">
-  <div class="hd"><h2>Delivered in the last 14 days</h2></div>
+  <div class="hd"><h2>{{ _('Delivered in the last 14 days') }}</h2></div>
   {% if recent %}
-  <div class="table-wrap"><table class="t compact"><thead><tr><th>Delivered</th><th>Order</th><th>Customer</th><th>Invoice</th><th class="num">Total</th><th>Payment</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Delivered') }}</th><th>{{ _('Order') }}</th><th>{{ _('Customer') }}</th><th>{{ _('Invoice') }}</th><th class="num">{{ _('Total') }}</th><th>{{ _('Payment') }}</th></tr></thead><tbody>
   {% for o in recent %}<tr><td>{{ o.delivered_at|fdate }}</td><td><a href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ o.number }}</a></td>
     <td>{{ o.customer.name }}</td><td>{{ o.invoice_number }}</td><td class="num">{{ o.total|cop }}</td><td>{{ o.payment_status|badge }}</td></tr>{% endfor %}
   </tbody></table></div>
-  {% else %}<div class="empty">Nothing delivered in the last two weeks.</div>{% endif %}
+  {% else %}<div class="empty">{{ _('Nothing delivered in the last two weeks.') }}</div>{% endif %}
 </div>
 {% endblock %}

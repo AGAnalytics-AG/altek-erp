@@ -3,6 +3,7 @@ from werkzeug.security import generate_password_hash
 
 from .. import ROLES
 from .. import services as S
+from ..i18n import _
 from ..models import User, db
 from .common import get_or_404
 
@@ -27,17 +28,17 @@ def user_form(uid=None):
         password = form.get("password", "")
         active = bool(form.get("active"))
         if not username:
-            errors["username"] = "Required"
+            errors["username"] = _("Required")
         elif User.query.filter(User.username.ilike(username), User.id != (uid or 0)).first():
-            errors["username"] = "That username is taken."
+            errors["username"] = _("That username is taken.")
         if not full_name:
-            errors["full_name"] = "Required"
+            errors["full_name"] = _("Required")
         if role not in ROLES:
-            errors["role"] = "Choose a role"
+            errors["role"] = _("Choose a role")
         if (not user or password) and len(password) < 8:
-            errors["password"] = "Use at least 8 characters."
+            errors["password"] = _("Use at least 8 characters.")
         if user and user.id == g.user.id and (role != "admin" or not active):
-            errors["role"] = "You can't remove your own administrator access."
+            errors["role"] = _("You can't remove your own administrator access.")
         if not errors:
             if user is None:
                 user = User(username=username, full_name=full_name, role=role, active=active,
@@ -45,13 +46,13 @@ def user_form(uid=None):
                 db.session.add(user)
                 db.session.flush()
                 S.log("Created user", "user", user.id, f"{username} ({ROLES[role]})")
-                flash(f"User {username} created. Share the password with them privately.", "ok")
+                flash(_("User {username} created. Share the password with them privately.", username=username), "ok")
             else:
                 user.username, user.full_name, user.role, user.active = username, full_name, role, active
                 if password:
                     user.password_hash = generate_password_hash(password)
                 S.log("Edited user", "user", user.id, f"{username} ({ROLES[role]}){' — password reset' if password else ''}")
-                flash("User saved.", "ok")
+                flash(_("User saved."), "ok")
             db.session.commit()
             return redirect(url_for("admin.users"))
     return render_template("user_form.html", user=user, errors=errors, roles=ROLES)
@@ -59,21 +60,21 @@ def user_form(uid=None):
 
 @bp.route("/settings", methods=["GET", "POST"])
 def settings():
-    keys = [("company_name", "Company name"), ("company_nit", "Company NIT")]
+    keys = [("company_name", _("Company name")), ("company_nit", _("Company NIT"))]
     if request.method == "POST":
-        for k, _ in keys:
+        for k, _label in keys:
             S.set_setting(k, request.form.get(k, "").strip())
         S.log("Changed settings", "setting", None, "Company details")
         db.session.commit()
-        flash("Settings saved.", "ok")
+        flash(_("Settings saved."), "ok")
         return redirect(url_for("admin.settings"))
-    return render_template("settings.html", keys=keys, values={k: S.get_setting(k) for k, _ in keys})
+    return render_template("settings.html", keys=keys, values={k: S.get_setting(k) for k, _label in keys})
 
 
 @bp.post("/reset-demo")
 def reset_demo():
     if request.form.get("confirm") != "RESET":
-        flash("Type RESET to confirm.", "error")
+        flash(_("Type RESET to confirm."), "error")
         return redirect(url_for("admin.settings"))
     from ..seed import reset_demo_data
     username = g.user.username
@@ -82,5 +83,5 @@ def reset_demo():
     session["uid"] = g.user.id
     S.log("Reset demo data", "system", None, "All business data regenerated")
     db.session.commit()
-    flash("Demo data regenerated. User accounts were kept.", "ok")
+    flash(_("Demo data regenerated. User accounts were kept."), "ok")
     return redirect(url_for("dashboard.index"))

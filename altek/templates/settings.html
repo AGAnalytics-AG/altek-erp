@@ -1,22 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Settings{% endblock %}
+{% block title %}{{ _('Settings') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Settings</h1></div></div>
+<div class="page-head"><div><h1>{{ _('Settings') }}</h1></div></div>
 <div class="grid g2">
-  <div class="card"><div class="hd"><h2>Company</h2></div><div class="bd">
+  <div class="card"><div class="hd"><h2>{{ _('Company') }}</h2></div><div class="bd">
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% for k, label in keys %}<div class="field" style="margin-bottom:12px"><label for="{{ k }}">{{ label }}</label><input id="{{ k }}" name="{{ k }}" value="{{ values[k] }}"></div>{% endfor %}
-      <p class="small muted">Shown on quotes, invoices, purchase orders and payslips. Payroll parameters live under <a href="{{ url_for('hr.payroll_settings') }}">Payroll → settings</a>.</p>
-      <div class="form-actions"><button class="btn primary" type="submit">Save</button></div>
+      {% set payroll_link %}<a href="{{ url_for('hr.payroll_settings') }}">{{ _('Payroll → settings') }}</a>{% endset %}
+      <p class="small muted">{{ (_('Shown on quotes, invoices, purchase orders and payslips. Payroll parameters live under {link}.')|e).format(link=payroll_link) }}</p>
+      <div class="form-actions"><button class="btn primary" type="submit">{{ _('Save') }}</button></div>
     </form>
   </div></div>
-  <div class="card"><div class="hd"><h2>Demo data</h2></div><div class="bd">
-    <p>Everything in this mock-up — customers, orders, stock, staff, payroll — is invented. Regenerating replaces all business data with a fresh set dated to today. User accounts are kept.</p>
-    <form method="post" action="{{ url_for('admin.reset_demo') }}" data-confirm="Replace ALL business data with fresh demo data?">
+  <div class="card"><div class="hd"><h2>{{ _('Demo data') }}</h2></div><div class="bd">
+    <p>{{ _('Everything in this mock-up — customers, orders, stock, staff, payroll — is invented. Regenerating replaces all business data with a fresh set dated to today. User accounts are kept.') }}</p>
+    <form method="post" action="{{ url_for('admin.reset_demo') }}" data-confirm="{{ _('Replace ALL business data with fresh demo data?') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="field"><label for="confirm">Type RESET to confirm</label><input id="confirm" name="confirm" autocomplete="off"></div>
-      <div class="form-actions"><button class="btn danger" type="submit">Regenerate demo data</button></div>
+      <div class="field"><label for="confirm">{{ _('Type RESET to confirm') }}</label><input id="confirm" name="confirm" autocomplete="off"></div>
+      <div class="form-actions"><button class="btn danger" type="submit">{{ _('Regenerate demo data') }}</button></div>
     </form>
   </div></div>
 </div>

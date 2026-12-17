@@ -3,46 +3,7 @@ import re
 
 import pytest
 
-ADMIN_PW = "test-admin-pass-123"
-
-
-@pytest.fixture(scope="session")
-def app(tmp_path_factory):
-    import os
-    db = tmp_path_factory.mktemp("db") / "test.db"
-    os.environ["DATABASE_URL"] = f"sqlite:///{db.as_posix()}"
-    os.environ["ADMIN_USERNAME"] = "admin"
-    os.environ["ADMIN_PASSWORD"] = ADMIN_PW
-    os.environ["SECRET_KEY"] = "test-secret"
-    from altek import create_app
-    application = create_app({"TESTING": True})
-    yield application
-
-
-def csrf(client, url="/login"):
-    html = client.get(url).get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', html)
-    assert m, f"no csrf token on {url}"
-    return m.group(1)
-
-
-def login(client, username="admin", password=ADMIN_PW):
-    token = csrf(client)
-    return client.post("/login", data={"username": username, "password": password, "csrf_token": token})
-
-
-@pytest.fixture()
-def admin(app):
-    c = app.test_client()
-    r = login(c)
-    assert r.status_code == 302, r.get_data(as_text=True)[:500]
-    c.token = csrf(c, "/")
-    return c
-
-
-def post(c, url, **data):
-    data["csrf_token"] = c.token
-    return c.post(url, data=data, follow_redirects=False)
+from conftest import ADMIN_PW, csrf, login, post  # noqa: E402
 
 
 # --------------------------------------------------------------------------- auth
@@ -80,7 +41,8 @@ PAGES = [
     "/purchasing/suppliers", "/purchasing/suppliers/new", "/hr/employees", "/hr/employees/new", "/hr/payroll",
     "/hr/payroll/settings", "/finance/receivables", "/finance/payables", "/finance/expenses",
     "/finance/expenses/new", "/finance/pnl", "/reports/", "/reports/?period=mtd", "/reports/?period=ytd",
-    "/admin/users", "/admin/users/new", "/admin/settings", "/account/password",
+    "/admin/users", "/admin/users/new", "/admin/settings", "/account/password", "/inventory/catalog",
+    "/inventory/catalog?line=Indoor",
     "/reports/export/orders.csv", "/reports/export/customers.csv", "/reports/export/stock.csv",
     "/reports/export/movements.csv", "/reports/export/payroll.csv",
 ]
@@ -92,7 +54,7 @@ def test_page_renders(admin, url):
     assert r.status_code == 200, f"{url} -> {r.status_code}"
 
 
-def test_detail_pages_render(app, admin):
+def detail_urls(app):
     from altek.models import (Customer, Employee, PayrollRun, Product, ProductionOrder, PurchaseOrder, SalesOrder,
                               Supplier)
     with app.app_context():
@@ -114,7 +76,11 @@ def test_detail_pages_render(app, admin):
             urls.append(f"/hr/payroll/{run.id}/bank.csv")
             urls.append(f"/hr/payroll/{run.id}/pila.csv")
             urls += [f"/hr/payroll/{run.id}/slip/{s.id}" for s in run.slips[:3]]
-    for u in urls:
+    return urls
+
+
+def test_detail_pages_render(app, admin):
+    for u in detail_urls(app):
         r = admin.get(u)
         assert r.status_code == 200, f"{u} -> {r.status_code}"
 

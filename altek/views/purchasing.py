@@ -4,6 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
 from .. import services as S
+from ..i18n import _
 from ..models import Location, Product, PurchaseOrder, PurchaseOrderLine, Supplier, db, today
 from ..ui import Col, Field, bind_form, parse_date, to_float
 from .common import get_or_404, page_of, run
@@ -16,16 +17,16 @@ SUPPLIER_CATEGORIES = ["Aluminium", "Glass", "Wood", "Sintered stone", "Textiles
 
 def supplier_fields():
     return [
-        Field("name", "Supplier name", required=True, full=True),
+        Field("name", _("Supplier name"), required=True, full=True),
         Field("nit", "NIT"),
-        Field("category", "Category", "select", SUPPLIER_CATEGORIES),
-        Field("contact_name", "Contact person"),
-        Field("email", "Email", "email"),
-        Field("phone", "Phone"),
-        Field("city", "City"),
-        Field("country", "Country"),
-        Field("payment_terms", "Payment terms (days)", "number", min=0),
-        Field("notes", "Notes", "textarea", full=True),
+        Field("category", _("Category"), "select", [(c, _(c)) for c in SUPPLIER_CATEGORIES]),
+        Field("contact_name", _("Contact person")),
+        Field("email", _("Email"), "email"),
+        Field("phone", _("Phone")),
+        Field("city", _("City")),
+        Field("country", _("Country")),
+        Field("payment_terms", _("Payment terms (days)"), "number", min=0),
+        Field("notes", _("Notes"), "textarea", full=True),
     ]
 
 
@@ -42,24 +43,25 @@ def orders():
         q = q.filter(PurchaseOrder.supplier_id == int(f["supplier"]))
     page = page_of(q.order_by(PurchaseOrder.created_at.desc(), PurchaseOrder.id.desc()))
     cols = [
-        Col("PO", lambda p: p.number, link=lambda p: url_for("purchasing.po_detail", pid=p.id)),
-        Col("Supplier", lambda p: p.supplier.name, link=lambda p: url_for("purchasing.supplier_detail", sid=p.supplier_id)),
-        Col("Ordered", lambda p: p.order_date, "date"),
-        Col("Expected", lambda p: p.expected_date, "date"),
-        Col("Status", lambda p: p.status, "badge"),
-        Col("Total ex-IVA", lambda p: p.total, "cop"),
-        Col("Owed", lambda p: p.balance, "cop"),
-        Col("Due", lambda p: p.due_date, "date"),
+        Col(_("PO"), lambda p: p.number, link=lambda p: url_for("purchasing.po_detail", pid=p.id)),
+        Col(_("Supplier"), lambda p: p.supplier.name, link=lambda p: url_for("purchasing.supplier_detail", sid=p.supplier_id)),
+        Col(_("Ordered"), lambda p: p.order_date, "date"),
+        Col(_("Expected"), lambda p: p.expected_date, "date"),
+        Col(_("Status"), lambda p: p.status, "badge"),
+        Col(_("Total ex-IVA"), lambda p: p.total, "cop"),
+        Col(_("Owed"), lambda p: p.balance, "cop"),
+        Col(_("Due"), lambda p: p.due_date, "date"),
     ]
     filters = [
-        dict(name="q", label="Search", type="search", placeholder="PO number or supplier"),
-        dict(name="status", label="Status", type="select", options=[("", "All statuses")] + [(s, s) for s in S.PO_STATUSES]),
-        dict(name="supplier", label="Supplier", type="select",
-             options=[("", "All suppliers")] + [(str(s.id), s.name) for s in Supplier.query.order_by(Supplier.name)]),
+        dict(name="q", label=_("Search"), type="search", placeholder=_("PO number or supplier")),
+        dict(name="status", label=_("Status"), type="select",
+             options=[("", _("All statuses"))] + [(s, _(s)) for s in S.PO_STATUSES]),
+        dict(name="supplier", label=_("Supplier"), type="select",
+             options=[("", _("All suppliers"))] + [(str(s.id), s.name) for s in Supplier.query.order_by(Supplier.name)]),
     ]
-    return render_template("list.html", title="Purchase orders", page=page, cols=cols, filters=filters,
-                           actions=[("Material planning", url_for("production.planning"), ""),
-                                    ("New purchase order", url_for("purchasing.po_new"), "primary")])
+    return render_template("list.html", title=_("Purchase orders"), page=page, cols=cols, filters=filters,
+                           actions=[(_("Material planning"), url_for("production.planning"), ""),
+                                    (_("New purchase order"), url_for("purchasing.po_new"), "primary")])
 
 
 def _po_ctx(po=None):
@@ -77,7 +79,7 @@ def _apply_po_form(po):
     po.expected_date = parse_date(request.form.get("expected_date"), today() + timedelta(days=7))
     po.notes = request.form.get("notes", "")
     if not po.supplier:
-        raise S.BusinessError("Choose a supplier.")
+        raise S.BusinessError(_("Choose a supplier."))
     for l in list(po.lines):
         po.lines.remove(l)
     pids, qtys, costs = (request.form.getlist("product_id"), request.form.getlist("qty"), request.form.getlist("price"))
@@ -90,7 +92,7 @@ def _apply_po_form(po):
             continue
         po.lines.append(PurchaseOrderLine(product=p, qty=qty, unit_cost=to_float(costs[i] if i < len(costs) else p.unit_cost, p.unit_cost)))
     if not po.lines:
-        raise S.BusinessError("Add at least one line with a quantity.")
+        raise S.BusinessError(_("Add at least one line with a quantity."))
     S.recalc_po(po)
 
 
@@ -106,7 +108,7 @@ def po_new():
             db.session.flush()
             S.log("Created purchase order", "purchase_order", po.id, f"{po.number} to {po.supplier.name}, ${po.total:,.0f}")
             db.session.commit()
-            flash(f"Draft {po.number} created.", "ok")
+            flash(_("Draft {number} created.", number=po.number), "ok")
             return redirect(url_for("purchasing.po_detail", pid=po.id))
         except S.BusinessError as e:
             db.session.rollback()
@@ -118,14 +120,14 @@ def po_new():
 def po_edit(pid):
     po = get_or_404(PurchaseOrder, pid)
     if po.status != "Draft":
-        flash("Only draft purchase orders can be edited.", "error")
+        flash(_("Only draft purchase orders can be edited."), "error")
         return redirect(url_for("purchasing.po_detail", pid=pid))
     if request.method == "POST":
         try:
             _apply_po_form(po)
             S.log("Edited purchase order", "purchase_order", po.id, f"{po.number}, ${po.total:,.0f}")
             db.session.commit()
-            flash("Purchase order saved.", "ok")
+            flash(_("Purchase order saved."), "ok")
             return redirect(url_for("purchasing.po_detail", pid=pid))
         except S.BusinessError as e:
             db.session.rollback()
@@ -143,7 +145,8 @@ def po_detail(pid):
 @bp.post("/orders/<int:pid>/send")
 def po_send(pid):
     po = get_or_404(PurchaseOrder, pid)
-    run(S.mark_po_ordered, po, success=f"{po.number} marked as sent to {po.supplier.name}.")
+    run(S.mark_po_ordered, po, success=_("{number} marked as sent to {supplier}.", number=po.number,
+                                         supplier=po.supplier.name))
     return redirect(url_for("purchasing.po_detail", pid=pid))
 
 
@@ -151,7 +154,7 @@ def po_send(pid):
 def po_receive(pid):
     po = get_or_404(PurchaseOrder, pid)
     qtys = {l.id: to_float(request.form.get(f"recv_{l.id}")) for l in po.lines}
-    run(S.receive_po, po, qtys, success="Goods received into stock.")
+    run(S.receive_po, po, qtys, success=_("Goods received into stock."))
     return redirect(url_for("purchasing.po_detail", pid=pid))
 
 
@@ -159,7 +162,8 @@ def po_receive(pid):
 def po_pay(pid):
     po = get_or_404(PurchaseOrder, pid)
     run(S.add_supplier_payment, po, to_float(request.form.get("amount")), request.form.get("method") or "Bank transfer",
-        request.form.get("reference", ""), at=parse_date(request.form.get("date")), success="Supplier payment recorded.")
+        request.form.get("reference", ""), at=parse_date(request.form.get("date")),
+        success=_("Supplier payment recorded."))
     return redirect(url_for("purchasing.po_detail", pid=pid))
 
 
@@ -167,9 +171,9 @@ def po_pay(pid):
 def po_cancel(pid):
     po = get_or_404(PurchaseOrder, pid)
     if any((l.received_qty or 0) > 0 for l in po.lines):
-        flash("Goods have already been received on this order.", "error")
+        flash(_("Goods have already been received on this order."), "error")
     else:
-        run(S.cancel_po, po, success=f"{po.number} cancelled.")
+        run(S.cancel_po, po, success=_("{number} cancelled.", number=po.number))
     return redirect(url_for("purchasing.po_detail", pid=pid))
 
 
@@ -196,19 +200,19 @@ def suppliers():
     for po in PurchaseOrder.query.filter(PurchaseOrder.status.in_(("Received", "Partially Received"))).all():
         owed[po.supplier_id] = owed.get(po.supplier_id, 0) + po.balance
     cols = [
-        Col("Supplier", lambda s: s.name, link=lambda s: url_for("purchasing.supplier_detail", sid=s.id)),
-        Col("Category", lambda s: s.category),
-        Col("City", lambda s: s.city),
-        Col("Contact", lambda s: s.contact_name),
-        Col("Phone", lambda s: s.phone),
-        Col("Terms", lambda s: f"{s.payment_terms} days"),
-        Col("Owed", lambda s: owed.get(s.id, 0), "cop"),
+        Col(_("Supplier"), lambda s: s.name, link=lambda s: url_for("purchasing.supplier_detail", sid=s.id)),
+        Col(_("Category"), lambda s: _(s.category)),
+        Col(_("City"), lambda s: s.city),
+        Col(_("Contact"), lambda s: s.contact_name),
+        Col(_("Phone"), lambda s: s.phone),
+        Col(_("Terms"), lambda s: _("{n} days", n=s.payment_terms)),
+        Col(_("Owed"), lambda s: owed.get(s.id, 0), "cop"),
     ]
-    filters = [dict(name="q", label="Search", type="search", placeholder="Name, NIT, city"),
-               dict(name="category", label="Category", type="select",
-                    options=[("", "All categories")] + [(c, c) for c in SUPPLIER_CATEGORIES])]
-    return render_template("list.html", title="Suppliers", page=page, cols=cols, filters=filters,
-                           actions=[("New supplier", url_for("purchasing.supplier_new"), "primary")])
+    filters = [dict(name="q", label=_("Search"), type="search", placeholder=_("Name, NIT, city")),
+               dict(name="category", label=_("Category"), type="select",
+                    options=[("", _("All categories"))] + [(c, _(c)) for c in SUPPLIER_CATEGORIES])]
+    return render_template("list.html", title=_("Suppliers"), page=page, cols=cols, filters=filters,
+                           actions=[(_("New supplier"), url_for("purchasing.supplier_new"), "primary")])
 
 
 @bp.route("/suppliers/new", methods=["GET", "POST"])
@@ -223,26 +227,26 @@ def supplier_new():
             db.session.flush()
             S.log("Created supplier", "supplier", s.id, s.name)
             db.session.commit()
-            flash(f"{s.name} added.", "ok")
+            flash(_("{name} added.", name=s.name), "ok")
             return redirect(url_for("purchasing.supplier_detail", sid=s.id))
-    return render_template("form.html", title="New supplier", fields=fields, obj=s, errors=errors,
+    return render_template("form.html", title=_("New supplier"), fields=fields, obj=s, errors=errors,
                            cancel=url_for("purchasing.suppliers"))
 
 
 @bp.route("/suppliers/<int:sid>/edit", methods=["GET", "POST"])
 def supplier_edit(sid):
     s = get_or_404(Supplier, sid)
-    fields = supplier_fields() + [Field("active", "Active supplier", "checkbox")]
+    fields = supplier_fields() + [Field("active", _("Active supplier"), "checkbox")]
     errors = {}
     if request.method == "POST":
         errors = bind_form(fields, s)
         if not errors:
             S.log("Edited supplier", "supplier", s.id, s.name)
             db.session.commit()
-            flash("Supplier saved.", "ok")
+            flash(_("Supplier saved."), "ok")
             return redirect(url_for("purchasing.supplier_detail", sid=s.id))
         db.session.rollback()
-    return render_template("form.html", title=f"Edit {s.name}", fields=fields, obj=s, errors=errors,
+    return render_template("form.html", title=_("Edit {name}", name=s.name), fields=fields, obj=s, errors=errors,
                            cancel=url_for("purchasing.supplier_detail", sid=s.id))
 
 

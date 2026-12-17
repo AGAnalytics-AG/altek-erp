@@ -1,52 +1,52 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit ' ~ po.number if po else 'New purchase order' }}{% endblock %}
+{% block title %}{{ _('Edit {name}', name=po.number) if po else _('New purchase order') }}{% endblock %}
 {% block content %}
 <div class="page-head"><div>
-  <div class="crumbs"><a href="{{ url_for('purchasing.orders') }}">Purchase orders</a> /</div>
-  <h1>{{ 'Edit ' ~ po.number if po else 'New purchase order' }}</h1>
-  <div class="sub">Saved as a draft. Send it to the supplier from the order page; receive goods when they arrive.</div>
+  <div class="crumbs"><a href="{{ url_for('purchasing.orders') }}">{{ _('Purchase orders') }}</a> /</div>
+  <h1>{{ _('Edit {name}', name=po.number) if po else _('New purchase order') }}</h1>
+  <div class="sub">{{ _('Saved as a draft. Send it to the supplier from the order page; receive goods when they arrive.') }}</div>
 </div></div>
 <form method="post" class="stack">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="card"><div class="bd"><div class="form-grid">
-    <div class="field"><label for="supplier_id">Supplier *</label>
-      <select id="supplier_id" name="supplier_id" required><option value="">Choose…</option>
+    <div class="field"><label for="supplier_id">{{ _('Supplier') }} *</label>
+      <select id="supplier_id" name="supplier_id" required><option value="">{{ _('Choose…') }}</option>
         {% set cur = po.supplier_id if po else preselect_supplier %}
-        {% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if s.id == cur }}>{{ s.name }} — {{ s.category }}</option>{% endfor %}</select>
-      <div class="help">The product list shows this supplier's materials first.</div></div>
-    <div class="field"><label for="location_id">Deliver to</label>
+        {% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if s.id == cur }}>{{ s.name }} — {{ _(s.category) }}</option>{% endfor %}</select>
+      <div class="help">{{ _("The product list shows this supplier's materials first.") }}</div></div>
+    <div class="field"><label for="location_id">{{ _('Deliver to') }}</label>
       <select id="location_id" name="location_id">{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if po and po.location_id == l.id }}>{{ l.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="expected_date">Expected</label>
+    <div class="field"><label for="expected_date">{{ _('Expected') }}</label>
       <input id="expected_date" name="expected_date" type="date" value="{{ po.expected_date.strftime('%Y-%m-%d') if po and po.expected_date else '' }}"></div>
   </div></div></div>
   <div class="card">
-    <div class="hd"><h2>Lines</h2><button class="btn sm" type="button" id="add-line">+ Add line</button></div>
+    <div class="hd"><h2>{{ _('Lines') }}</h2><button class="btn sm" type="button" id="add-line">+ {{ _('Add line') }}</button></div>
     <div class="table-wrap" style="margin-top:12px"><table class="t">
-      <thead><tr><th style="min-width:300px">Material</th><th class="num">Qty</th><th class="num">Unit cost</th><th class="num">Line total</th><th></th></tr></thead>
+      <thead><tr><th style="min-width:300px">{{ _('Material') }}</th><th class="num">{{ _('Qty') }}</th><th class="num">{{ _('Unit cost') }}</th><th class="num">{{ _('Line total') }}</th><th></th></tr></thead>
       <tbody id="lines">
       {% if po %}{% for l in po.lines %}
-        <tr><td><select name="product_id" style="width:100%"><option value="">Choose…</option>
+        <tr><td><select name="product_id" style="width:100%"><option value="">{{ _('Choose…') }}</option>
           {% for p in product_json %}<option value="{{ p.id }}" {{ 'selected' if p.id == l.product_id }}>{{ p.name }} ({{ p.uom }})</option>{% endfor %}</select></td>
-          <td class="num"><input name="qty" type="number" step="any" min="0" value="{{ l.qty|num|replace(',', '') }}"> <span class="uom small muted">{{ l.product.uom }}</span></td>
+          <td class="num"><input name="qty" type="number" step="any" min="0" value="{{ l.qty|plain }}"> <span class="uom small muted">{{ l.product.uom }}</span></td>
           <td class="num"><input name="price" type="number" step="1" min="0" value="{{ l.unit_cost|round|int }}" style="width:130px"></td>
-          <td class="num lt"></td><td><button type="button" class="btn sm rm" aria-label="Remove line">✕</button></td></tr>
+          <td class="num lt"></td><td><button type="button" class="btn sm rm" aria-label="{{ _('Remove line') }}">✕</button></td></tr>
       {% endfor %}{% endif %}
       </tbody>
-      <tfoot><tr><td colspan="3" class="num">Total ex-IVA</td><td class="num" id="subtotal"></td><td></td></tr></tfoot>
+      <tfoot><tr><td colspan="3" class="num">{{ _('Total ex-IVA') }}</td><td class="num" id="subtotal"></td><td></td></tr></tfoot>
     </table></div>
   </div>
   <div class="card"><div class="bd">
-    <div class="field"><label for="notes">Notes for the supplier</label><textarea id="notes" name="notes">{{ po.notes if po and po.notes else '' }}</textarea></div>
-    <div class="form-actions"><button class="btn primary" type="submit">Save draft</button>
-      <a class="btn" href="{{ url_for('purchasing.po_detail', pid=po.id) if po else url_for('purchasing.orders') }}">Cancel</a></div>
+    <div class="field"><label for="notes">{{ _('Notes for the supplier') }}</label><textarea id="notes" name="notes">{{ po.notes if po and po.notes else '' }}</textarea></div>
+    <div class="form-actions"><button class="btn primary" type="submit">{{ _('Save draft') }}</button>
+      <a class="btn" href="{{ url_for('purchasing.po_detail', pid=po.id) if po else url_for('purchasing.orders') }}">{{ _('Cancel') }}</a></div>
   </div></div>
 </form>
 <template id="line-tpl">
-  <tr><td><select name="product_id" style="width:100%"><option value="">Choose…</option>
+  <tr><td><select name="product_id" style="width:100%"><option value="">{{ _('Choose…') }}</option>
     {% for p in product_json %}<option value="{{ p.id }}">{{ p.name }} ({{ p.uom }})</option>{% endfor %}</select></td>
     <td class="num"><input name="qty" type="number" step="any" min="0" value="1"> <span class="uom small muted"></span></td>
     <td class="num"><input name="price" type="number" step="1" min="0" value="" style="width:130px"></td>
-    <td class="num lt"></td><td><button type="button" class="btn sm rm" aria-label="Remove line">✕</button></td></tr>
+    <td class="num lt"></td><td><button type="button" class="btn sm rm" aria-label="{{ _('Remove line') }}">✕</button></td></tr>
 </template>
 {% endblock %}
 {% block scripts %}

@@ -1,81 +1,81 @@
 {% extends "base.html" %}
 {% from "_m.html" import kpi %}
-{% block title %}Payroll {{ r.period }}{% endblock %}
+{% block title %}{{ _('Payroll {period}', period=r.period) }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><div class="crumbs"><a href="{{ url_for('hr.payroll') }}">Payroll</a> /</div>
-    <h1>Payroll {{ r.period }} {{ r.status|badge }}</h1>
-    <div class="sub">{{ r.period_start|fdate }} – {{ r.period_end|fdate }} · {{ r.slips|length }} employees · created by {{ r.user_name }}</div></div>
+  <div><div class="crumbs"><a href="{{ url_for('hr.payroll') }}">{{ _('Payroll') }}</a> /</div>
+    <h1>{{ _('Payroll {period}', period=r.period) }} {{ r.status|badge }}</h1>
+    <div class="sub">{{ _('{start} – {end} · {n} employees · created by {user}', start=r.period_start|fdate, end=r.period_end|fdate, n=r.slips|length, user=r.user_name) }}</div></div>
   <div class="actions">
-    <a class="btn" href="{{ url_for('hr.run_bank_file', rid=r.id) }}">Bank file CSV</a>
-    <a class="btn" href="{{ url_for('hr.run_pila_file', rid=r.id) }}">Social security CSV</a>
+    <a class="btn" href="{{ url_for('hr.run_bank_file', rid=r.id) }}">{{ _('Bank file CSV') }}</a>
+    <a class="btn" href="{{ url_for('hr.run_pila_file', rid=r.id) }}">{{ _('Social security CSV') }}</a>
     {% if r.status == 'Draft' %}
-      <form method="post" action="{{ url_for('hr.run_delete', rid=r.id) }}" class="inline" data-confirm="Delete this draft run?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">Delete draft</button></form>
-      <form method="post" action="{{ url_for('hr.run_approve', rid=r.id) }}" class="inline" data-confirm="Approve payroll {{ r.period }}? Inputs lock until it's reopened."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">Approve</button></form>
+      <form method="post" action="{{ url_for('hr.run_delete', rid=r.id) }}" class="inline" data-confirm="{{ _('Delete this draft run?') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">{{ _('Delete draft') }}</button></form>
+      <form method="post" action="{{ url_for('hr.run_approve', rid=r.id) }}" class="inline" data-confirm="{{ _("Approve payroll {period}? Inputs lock until it's reopened.", period=r.period) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">{{ _('Approve') }}</button></form>
     {% elif r.status == 'Approved' %}
-      <form method="post" action="{{ url_for('hr.run_reopen', rid=r.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Reopen</button></form>
-      <form method="post" action="{{ url_for('hr.run_pay', rid=r.id) }}" class="inline" data-confirm="Mark {{ r.period }} as paid to employees?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">Mark paid</button></form>
+      <form method="post" action="{{ url_for('hr.run_reopen', rid=r.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">{{ _('Reopen') }}</button></form>
+      <form method="post" action="{{ url_for('hr.run_pay', rid=r.id) }}" class="inline" data-confirm="{{ _('Mark {period} as paid to employees?', period=r.period) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">{{ _('Mark paid') }}</button></form>
     {% endif %}
   </div>
 </div>
 <div class="kpis">
-  {{ kpi('Gross pay', r.total_gross|cop(true), 'Salary + transport + overtime + commission') }}
-  {{ kpi('Net to bank', r.total_net|cop(true), 'After employee deductions') }}
-  {{ kpi('Employer contributions', (totals.health_er + totals.pension_er + totals.arl + totals.ccf + totals.icbf + totals.sena)|cop(true), 'Health, pension, ARL, CCF, ICBF, SENA') }}
-  {{ kpi('Provisions', (totals.prima + totals.cesantias + totals.int_cesantias + totals.vacaciones)|cop(true), 'Prima, cesantías, intereses, vacaciones') }}
-  {{ kpi('Total employer cost', r.total_employer_cost|cop(true), '') }}
+  {{ kpi(_('Gross pay'), r.total_gross|cop(true), _('Salary + transport + overtime + commission')) }}
+  {{ kpi(_('Net to bank'), r.total_net|cop(true), _('After employee deductions')) }}
+  {{ kpi(_('Employer contributions'), (totals.health_er + totals.pension_er + totals.arl + totals.ccf + totals.icbf + totals.sena)|cop(true), _('Health, pension, ARL, CCF, ICBF, SENA')) }}
+  {{ kpi(_('Provisions'), (totals.prima + totals.cesantias + totals.int_cesantias + totals.vacaciones)|cop(true), 'Prima, cesantías, intereses, vacaciones') }}
+  {{ kpi(_('Total employer cost'), r.total_employer_cost|cop(true), '') }}
 </div>
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="card">
-    <div class="hd"><h2>Employees</h2>{% if r.status == 'Draft' %}<button class="btn primary sm" type="submit">Recalculate</button>{% else %}<span class="sub">Locked — reopen to change inputs</span>{% endif %}</div>
+    <div class="hd"><h2>{{ _('Employees') }}</h2>{% if r.status == 'Draft' %}<button class="btn primary sm" type="submit">{{ _('Recalculate') }}</button>{% else %}<span class="sub">{{ _('Locked — reopen to change inputs') }}</span>{% endif %}</div>
     <div class="table-wrap" style="margin-top:12px"><table class="t compact">
-      <thead><tr><th>Employee</th><th class="num">Base</th><th class="num">Days</th><th class="num">OT hours</th><th class="num">Commission</th><th class="num">Transport</th><th class="num">Gross</th>
-        <th class="num">Health 4%</th><th class="num">Pension 4%</th><th class="num">FSP</th><th class="num">Other ded.</th><th class="num">Net</th><th class="num">Employer cost</th><th></th></tr></thead>
+      <thead><tr><th>{{ _('Employee') }}</th><th class="num">{{ _('Base') }}</th><th class="num">{{ _('Days') }}</th><th class="num">{{ _('OT hours') }}</th><th class="num">{{ _('Commission') }}</th><th class="num">{{ _('Transport') }}</th><th class="num">{{ _('Gross') }}</th>
+        <th class="num">{{ _('Health 4%') }}</th><th class="num">{{ _('Pension 4%') }}</th><th class="num">FSP</th><th class="num">{{ _('Other ded.') }}</th><th class="num">{{ _('Net') }}</th><th class="num">{{ _('Employer cost') }}</th><th></th></tr></thead>
       <tbody>
       {% for s in slips %}
         <tr>
-          <td><a href="{{ url_for('hr.employee_detail', eid=s.employee_id) }}">{{ s.employee.full_name }}</a><div class="small muted">{{ s.employee.position }}</div></td>
+          <td><a href="{{ url_for('hr.employee_detail', eid=s.employee_id) }}">{{ s.employee.full_name }}</a><div class="small muted">{{ _(s.employee.position) }}</div></td>
           <td class="num">{{ s.base_salary|cop }}</td>
           {% if r.status == 'Draft' %}
-          <td class="num"><input name="days_{{ s.id }}" type="number" step="0.5" min="0" max="30" value="{{ s.days|num }}" style="width:62px" aria-label="Days"></td>
-          <td class="num"><input name="ot_{{ s.id }}" type="number" step="0.5" min="0" value="{{ s.overtime_hours|num }}" style="width:62px" aria-label="Overtime hours"></td>
-          <td class="num"><input name="com_{{ s.id }}" type="number" step="1" min="0" value="{{ s.commission|round|int }}" style="width:110px" aria-label="Commission"></td>
+          <td class="num"><input name="days_{{ s.id }}" type="number" step="0.5" min="0" max="30" value="{{ s.days|plain }}" style="width:62px" aria-label="{{ _('Days') }}"></td>
+          <td class="num"><input name="ot_{{ s.id }}" type="number" step="0.5" min="0" value="{{ s.overtime_hours|plain }}" style="width:62px" aria-label="{{ _('Overtime hours') }}"></td>
+          <td class="num"><input name="com_{{ s.id }}" type="number" step="1" min="0" value="{{ s.commission|round|int }}" style="width:110px" aria-label="{{ _('Commission') }}"></td>
           {% else %}
           <td class="num">{{ s.days|num }}</td><td class="num">{{ s.overtime_hours|num }}</td><td class="num">{{ s.commission|cop }}</td>
           {% endif %}
           <td class="num">{{ s.transport|cop }}</td>
           <td class="num">{{ s.gross|cop }}</td>
           <td class="num">{{ s.health_emp|cop }}</td><td class="num">{{ s.pension_emp|cop }}</td><td class="num">{{ s.solidarity|cop }}</td>
-          {% if r.status == 'Draft' %}<td class="num"><input name="ded_{{ s.id }}" type="number" step="1" min="0" value="{{ s.other_deductions|round|int }}" style="width:100px" aria-label="Other deductions"></td>
+          {% if r.status == 'Draft' %}<td class="num"><input name="ded_{{ s.id }}" type="number" step="1" min="0" value="{{ s.other_deductions|round|int }}" style="width:100px" aria-label="{{ _('Other deductions') }}"></td>
           {% else %}<td class="num">{{ s.other_deductions|cop }}</td>{% endif %}
           <td class="num"><strong>{{ s.net|cop }}</strong></td>
           <td class="num">{{ s.employer_cost|cop }}</td>
-          <td><a href="{{ url_for('hr.payslip', rid=r.id, sid=s.id) }}" target="_blank" class="small">Slip</a></td>
+          <td><a href="{{ url_for('hr.payslip', rid=r.id, sid=s.id) }}" target="_blank" class="small">{{ _('Slip') }}</a></td>
         </tr>
       {% endfor %}
       </tbody>
-      <tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="num">{{ totals.commission|cop }}</td><td class="num">{{ totals.transport|cop }}</td><td class="num">{{ totals.gross|cop }}</td>
+      <tfoot><tr><td>{{ _('Total') }}</td><td></td><td></td><td></td><td class="num">{{ totals.commission|cop }}</td><td class="num">{{ totals.transport|cop }}</td><td class="num">{{ totals.gross|cop }}</td>
         <td class="num">{{ totals.health_emp|cop }}</td><td class="num">{{ totals.pension_emp|cop }}</td><td class="num">{{ totals.solidarity|cop }}</td><td class="num">{{ totals.other_deductions|cop }}</td>
         <td class="num">{{ totals.net|cop }}</td><td class="num">{{ totals.employer_cost|cop }}</td><td></td></tr></tfoot>
     </table></div>
   </div>
 </form>
 <div class="grid g2" style="margin-top:16px">
-  <div class="card"><div class="hd"><h2>Employer cost breakdown</h2></div>
+  <div class="card"><div class="hd"><h2>{{ _('Employer cost breakdown') }}</h2></div>
     <div class="table-wrap"><table class="t compact"><tbody>
-      <tr><td>Health (8.5%, only staff ≥ 10 SMMLV)</td><td class="num">{{ totals.health_er|cop }}</td></tr>
-      <tr><td>Pension (12%)</td><td class="num">{{ totals.pension_er|cop }}</td></tr>
-      <tr><td>ARL (by risk class)</td><td class="num">{{ totals.arl|cop }}</td></tr>
+      <tr><td>{{ _('Health ({p}, only staff ≥ 10 SMMLV)', p=8.5|pct) }}</td><td class="num">{{ totals.health_er|cop }}</td></tr>
+      <tr><td>{{ _('Pension (12%)') }}</td><td class="num">{{ totals.pension_er|cop }}</td></tr>
+      <tr><td>{{ _('ARL (by risk class)') }}</td><td class="num">{{ totals.arl|cop }}</td></tr>
       <tr><td>Caja de compensación (4%)</td><td class="num">{{ totals.ccf|cop }}</td></tr>
-      <tr><td>ICBF (3%) & SENA (2%), only staff ≥ 10 SMMLV</td><td class="num">{{ (totals.icbf + totals.sena)|cop }}</td></tr>
-      <tr><td>Prima de servicios (8.33%)</td><td class="num">{{ totals.prima|cop }}</td></tr>
-      <tr><td>Cesantías (8.33%) + intereses (12% a.a.)</td><td class="num">{{ (totals.cesantias + totals.int_cesantias)|cop }}</td></tr>
-      <tr><td>Vacaciones (4.17%)</td><td class="num">{{ totals.vacaciones|cop }}</td></tr>
+      <tr><td>{{ _('ICBF (3%) & SENA (2%), only staff ≥ 10 SMMLV') }}</td><td class="num">{{ (totals.icbf + totals.sena)|cop }}</td></tr>
+      <tr><td>Prima de servicios ({{ 8.33|pct(2) }})</td><td class="num">{{ totals.prima|cop }}</td></tr>
+      <tr><td>Cesantías ({{ 8.33|pct(2) }}) + intereses (12% a.a.)</td><td class="num">{{ (totals.cesantias + totals.int_cesantias)|cop }}</td></tr>
+      <tr><td>Vacaciones ({{ 4.17|pct(2) }})</td><td class="num">{{ totals.vacaciones|cop }}</td></tr>
     </tbody></table></div></div>
-  <div class="card"><div class="hd"><h2>By department</h2></div>
-    <div class="table-wrap"><table class="t compact"><thead><tr><th>Department</th><th class="num">People</th><th class="num">Gross</th><th class="num">Employer cost</th></tr></thead><tbody>
-    {% for d, v in by_dept %}<tr><td>{{ d }}</td><td class="num">{{ v.n }}</td><td class="num">{{ v.gross|cop }}</td><td class="num">{{ v.cost|cop }}</td></tr>{% endfor %}
+  <div class="card"><div class="hd"><h2>{{ _('By department') }}</h2></div>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Department') }}</th><th class="num">{{ _('People') }}</th><th class="num">{{ _('Gross') }}</th><th class="num">{{ _('Employer cost') }}</th></tr></thead><tbody>
+    {% for d, v in by_dept %}<tr><td>{{ _(d) }}</td><td class="num">{{ v.n }}</td><td class="num">{{ v.gross|cop }}</td><td class="num">{{ v.cost|cop }}</td></tr>{% endfor %}
     </tbody></table></div></div>
 </div>
 {% endblock %}

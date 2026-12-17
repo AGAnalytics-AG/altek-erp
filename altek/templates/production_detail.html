@@ -4,64 +4,65 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="crumbs"><a href="{{ url_for('production.board') }}">Production</a> /</div>
+    <div class="crumbs"><a href="{{ url_for('production.board') }}">{{ _('Production') }}</a> /</div>
     <h1>{{ po.number }} {{ po.status|badge }}</h1>
+    {% if po.sales_order %}{% set so_link %}<a href="{{ url_for('sales.order_detail', oid=po.sales_order_id) }}">{{ po.sales_order.number }}</a>{% endset %}{% endif %}
     <div class="sub">{{ po.qty|num }} × <a href="{{ url_for('inventory.product_detail', pid=po.product_id) }}">{{ po.product.name }}</a>
-      {% if po.sales_order %} · for <a href="{{ url_for('sales.order_detail', oid=po.sales_order_id) }}">{{ po.sales_order.number }}</a> ({{ po.sales_order.customer.name }}){% else %} · for stock{% endif %}</div>
+      {% if po.sales_order %} · {{ _('for {order} ({customer})', order=so_link, customer=po.sales_order.customer.name|e)|safe }}{% else %} · {{ _('for stock') }}{% endif %}</div>
   </div>
   <div class="actions">
     {% if po.status == 'Planned' %}
-      <form method="post" action="{{ url_for('production.cancel', pid=po.id) }}" class="inline" data-confirm="Cancel {{ po.number }}?">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">Cancel</button></form>
+      <form method="post" action="{{ url_for('production.cancel', pid=po.id) }}" class="inline" data-confirm="{{ _('Cancel {number}?', number=po.number) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">{{ _('Cancel') }}</button></form>
       <form method="post" action="{{ url_for('production.start', pid=po.id) }}" class="inline">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit" {{ 'disabled title="Materials are short at the plant"'|safe if any_short }}>Start — issue materials</button></form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit" {% if any_short %}disabled title="{{ _('Materials are short at the plant') }}"{% endif %}>{{ _('Start — issue materials') }}</button></form>
     {% elif po.status == 'In Progress' %}
       <form method="post" action="{{ url_for('production.qc', pid=po.id) }}" class="inline">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">Send to quality check</button></form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">{{ _('Send to quality check') }}</button></form>
     {% elif po.status == 'Quality Check' %}
       <form method="post" action="{{ url_for('production.complete', pid=po.id) }}" class="inline">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn good" type="submit">Pass QC — complete & add to stock</button></form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn good" type="submit">{{ _('Pass QC — complete & add to stock') }}</button></form>
     {% endif %}
   </div>
 </div>
 {% if po.status != 'Cancelled' %}
 <div class="card" style="margin-bottom:16px"><div class="bd">{{ steps(['Planned', 'In Progress', 'Quality Check', 'Completed'], po.status) }}</div></div>
 {% endif %}
-{% if any_short %}<div class="flash error">Materials are short at the plant for this order. <a href="{{ url_for('production.planning') }}">Open material planning</a> to raise purchase orders.</div>{% endif %}
+{% if any_short %}<div class="flash error">{{ _('Materials are short at the plant for this order. <a href="{url}">Open material planning</a> to raise purchase orders.', url=url_for('production.planning'))|safe }}</div>{% endif %}
 <div class="grid g-2-1">
   <div class="card">
-    <div class="hd"><h2>Materials</h2><span class="sub">{{ 'Issued' if po.status not in ('Planned', 'Cancelled') else 'Required' }} for {{ po.qty|num }} units</span></div>
+    <div class="hd"><h2>{{ _('Materials') }}</h2><span class="sub">{{ _('Issued for {n} units', n=po.qty|num) if po.status not in ('Planned', 'Cancelled') else _('Required for {n} units', n=po.qty|num) }}</span></div>
     {% if materials %}
-    <div class="table-wrap"><table class="t compact"><thead><tr><th>Component</th><th class="num">Required</th>{% if po.status == 'Planned' %}<th class="num">At plant</th><th></th>{% endif %}<th class="num">Cost</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Component') }}</th><th class="num">{{ _('Qty required') }}</th>{% if po.status == 'Planned' %}<th class="num">{{ _('At plant') }}</th><th></th>{% endif %}<th class="num">{{ _('Cost') }}</th></tr></thead><tbody>
     {% for m in materials %}
       <tr><td><a href="{{ url_for('inventory.product_detail', pid=m.comp.id) }}">{{ m.comp.name }}</a></td><td class="num">{{ m.need|num }} {{ m.comp.uom }}</td>
-        {% if po.status == 'Planned' %}<td class="num">{{ m.have|num }}</td><td>{% if m.short %}<span class="badge badge-bad">short {{ m.short|num }}</span>{% else %}<span class="badge badge-good">OK</span>{% endif %}</td>{% endif %}
+        {% if po.status == 'Planned' %}<td class="num">{{ m.have|num }}</td><td>{% if m.short %}<span class="badge badge-bad">{{ _('short {n}', n=m.short|num) }}</span>{% else %}<span class="badge badge-good">{{ _('OK') }}</span>{% endif %}</td>{% endif %}
         <td class="num">{{ m.cost|cop }}</td></tr>
     {% endfor %}
-    </tbody><tfoot><tr><td colspan="{{ 4 if po.status == 'Planned' else 2 }}">Material cost</td><td class="num">{{ (materials|sum(attribute='cost'))|cop }}</td></tr></tfoot></table></div>
-    {% else %}<div class="empty">This product has no bill of materials.</div>{% endif %}
+    </tbody><tfoot><tr><td colspan="{{ 4 if po.status == 'Planned' else 2 }}">{{ _('Material cost') }}</td><td class="num">{{ (materials|sum(attribute='cost'))|cop }}</td></tr></tfoot></table></div>
+    {% else %}<div class="empty">{{ _('This product has no bill of materials.') }}</div>{% endif %}
   </div>
   <div class="stack">
     <div class="card"><div class="bd"><dl class="facts">
-      <dt>Planned start</dt><dd>{{ po.planned_start|fdate }}</dd>
-      <dt>Due</dt><dd>{{ po.due_date|fdate }}{% if po.due_date and po.due_date < T and po.status not in ('Completed', 'Cancelled') %} <span class="badge badge-bad">late</span>{% endif %}</dd>
-      <dt>Started</dt><dd>{{ po.started_at|fdatetime }}</dd>
-      <dt>Completed</dt><dd>{{ po.completed_at|fdatetime }}</dd>
-      <dt>Stage</dt><dd>{{ po.stage or '—' }}</dd>
-      <dt>Lot</dt><dd>{% if po.lot_code %}<a href="{{ url_for('inventory.trace', q=po.lot_code) }}">{{ po.lot_code }}</a>{% else %}—{% endif %}</dd>
-      <dt>Created by</dt><dd>{{ po.created_by }}</dd>
+      <dt>{{ _('Planned start') }}</dt><dd>{{ po.planned_start|fdate }}</dd>
+      <dt>{{ _('Due date') }}</dt><dd>{{ po.due_date|fdate }}{% if po.due_date and po.due_date < T and po.status not in ('Completed', 'Cancelled') %} <span class="badge badge-bad">{{ _('late') }}</span>{% endif %}</dd>
+      <dt>{{ _('Started') }}</dt><dd>{{ po.started_at|fdatetime }}</dd>
+      <dt>{{ _('Completed') }}</dt><dd>{{ po.completed_at|fdatetime }}</dd>
+      <dt>{{ _('Stage') }}</dt><dd>{{ _(po.stage) if po.stage else '—' }}</dd>
+      <dt>{{ _('Lot') }}</dt><dd>{% if po.lot_code %}<a href="{{ url_for('inventory.trace', q=po.lot_code) }}">{{ po.lot_code }}</a>{% else %}—{% endif %}</dd>
+      <dt>{{ _('Created by') }}</dt><dd>{{ po.created_by }}</dd>
     </dl></div></div>
     {% if po.status == 'In Progress' %}
     <div class="card"><div class="bd">
       <form method="post" action="{{ url_for('production.stage', pid=po.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="stage">Current work centre</label>
-          <select id="stage" name="stage">{% for s in stages %}<option {{ 'selected' if s == po.stage }}>{{ s }}</option>{% endfor %}</select></div>
-        <div class="form-actions" style="margin-top:10px"><button class="btn sm" type="submit">Update stage</button></div>
+        <div class="field"><label for="stage">{{ _('Current work centre') }}</label>
+          <select id="stage" name="stage">{% for s in stages %}<option value="{{ s }}" {{ 'selected' if s == po.stage }}>{{ _(s) }}</option>{% endfor %}</select></div>
+        <div class="form-actions" style="margin-top:10px"><button class="btn sm" type="submit">{{ _('Update stage') }}</button></div>
       </form>
     </div></div>
     {% endif %}
-    {% if po.notes %}<div class="card"><div class="hd"><h2>Notes</h2></div><div class="bd" style="white-space:pre-line">{{ po.notes }}</div></div>{% endif %}
+    {% if po.notes %}<div class="card"><div class="hd"><h2>{{ _('Notes') }}</h2></div><div class="bd" style="white-space:pre-line">{{ po.notes }}</div></div>{% endif %}
   </div>
 </div>
 {% endblock %}

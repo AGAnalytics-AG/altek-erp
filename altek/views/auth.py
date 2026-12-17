@@ -5,6 +5,7 @@ from sqlalchemy import func
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .. import services as S
+from ..i18n import _
 from ..models import User, db, now
 
 bp = Blueprint("auth", __name__)
@@ -30,7 +31,7 @@ def login():
         key = (request.remote_addr, username.lower())
         recent = [t for t in _FAILS.get(key, []) if time.time() - t < WINDOW]
         if len(recent) >= MAX_FAILS:
-            error = "Too many failed attempts. Wait 10 minutes and try again."
+            error = _("Too many failed attempts. Wait 10 minutes and try again.")
         else:
             user = User.query.filter(func.lower(User.username) == username.lower()).first()
             if user and user.active and check_password_hash(user.password_hash, password):
@@ -45,14 +46,15 @@ def login():
                 return redirect(_safe_next(request.args.get("next")))
             recent.append(time.time())
             _FAILS[key] = recent
-            error = "Wrong username or password."
-    return render_template("login.html", error=error)
+            error = _("Wrong username or password.")
+    from ..photos import LOGIN_HERO
+    return render_template("login.html", error=error, hero_image=LOGIN_HERO)
 
 
 @bp.post("/logout")
 def logout():
     session.clear()
-    flash("You're signed out.", "ok")
+    flash(_("You're signed out."), "ok")
     return redirect(url_for("auth.login"))
 
 
@@ -64,15 +66,15 @@ def change_password():
         new = request.form.get("new", "")
         confirm = request.form.get("confirm", "")
         if not check_password_hash(g.user.password_hash, current):
-            errors["current"] = "That isn't your current password."
+            errors["current"] = _("That isn't your current password.")
         if len(new) < 8:
-            errors["new"] = "Use at least 8 characters."
+            errors["new"] = _("Use at least 8 characters.")
         elif new != confirm:
-            errors["confirm"] = "The two new passwords don't match."
+            errors["confirm"] = _("The two new passwords don't match.")
         if not errors:
             g.user.password_hash = generate_password_hash(new)
             S.log("Changed password", "user", g.user.id, g.user.username)
             db.session.commit()
-            flash("Password changed.", "ok")
+            flash(_("Password changed."), "ok")
             return redirect(url_for("dashboard.index"))
     return render_template("account_password.html", errors=errors)

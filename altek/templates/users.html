@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Users & access{% endblock %}
+{% block title %}{{ _('Users & access') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Users & access</h1><div class="sub">Everyone signs in with their own username. The role decides which parts of the ERP they see; every change is recorded under their name.</div></div>
-  <div class="actions"><a class="btn primary" href="{{ url_for('admin.user_form') }}">New user</a></div></div>
+<div class="page-head"><div><h1>{{ _('Users & access') }}</h1><div class="sub">{{ _('Everyone signs in with their own username. The role decides which parts of the ERP they see; every change is recorded under their name.') }}</div></div>
+  <div class="actions"><a class="btn primary" href="{{ url_for('admin.user_form') }}">{{ _('New user') }}</a></div></div>
 <div class="grid g-2-1">
   <div class="card">
-    <div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>
-    {% for u in users %}<tr><td>{{ u.full_name }}{% if u.id == g.user.id %} <span class="small muted">(you)</span>{% endif %}</td><td>{{ u.username }}</td><td>{{ ROLES.get(u.role, u.role) }}</td>
-      <td>{{ ('Active' if u.active else 'Inactive')|badge }}</td><td>{{ u.last_login|fdatetime }}</td><td><a href="{{ url_for('admin.user_form', uid=u.id) }}">Edit</a></td></tr>{% endfor %}
+    <div class="table-wrap"><table class="t"><thead><tr><th>{{ _('Name') }}</th><th>{{ _('Username') }}</th><th>{{ _('Role') }}</th><th>{{ _('Status') }}</th><th>{{ _('Last sign-in') }}</th><th></th></tr></thead><tbody>
+    {% for u in users %}<tr><td>{{ u.full_name }}{% if u.id == g.user.id %} <span class="small muted">{{ _('(you)') }}</span>{% endif %}</td><td>{{ u.username }}</td><td>{{ _(ROLES.get(u.role, u.role)) }}</td>
+      <td>{{ ('Active' if u.active else 'Inactive')|badge }}</td><td>{{ u.last_login|fdatetime }}</td><td><a href="{{ url_for('admin.user_form', uid=u.id) }}">{{ _('Edit') }}</a></td></tr>{% endfor %}
     </tbody></table></div>
   </div>
-  <div class="card"><div class="hd"><h2>What each role can open</h2></div><div class="bd small">
+  <div class="card"><div class="hd"><h2>{{ _('What each role can open') }}</h2></div><div class="bd small">
     <dl class="facts">
-      <dt>Administrator</dt><dd>Everything, including users and settings</dd>
-      <dt>General manager</dt><dd>Everything except users and settings</dd>
-      <dt>Sales advisor</dt><dd>Orders, customers, deliveries, products & stock, sales analytics</dd>
-      <dt>Production</dt><dd>Production, material planning, products & stock</dd>
-      <dt>Warehouse & purchasing</dt><dd>Stock, movements, production, purchase orders, suppliers</dd>
-      <dt>HR & payroll</dt><dd>Employees and payroll</dd>
-      <dt>Finance</dt><dd>Receivables, payables, expenses, P&L, sales, purchasing, analytics</dd>
+      <dt>{{ _('Administrator') }}</dt><dd>{{ _('Everything, including users and settings') }}</dd>
+      <dt>{{ _('General manager') }}</dt><dd>{{ _('Everything except users and settings') }}</dd>
+      <dt>{{ _('Sales advisor') }}</dt><dd>{{ _('Orders, customers, deliveries, products & stock, sales analytics') }}</dd>
+      <dt>{{ _('Production') }}</dt><dd>{{ _('Production, material planning, products & stock') }}</dd>
+      <dt>{{ _('Warehouse & purchasing') }}</dt><dd>{{ _('Stock, movements, production, purchase orders, suppliers') }}</dd>
+      <dt>{{ _('HR & payroll') }}</dt><dd>{{ _('Employees and payroll') }}</dd>
+      <dt>{{ _('Finance') }}</dt><dd>{{ _('Receivables, payables, expenses, P&L, sales, purchasing, analytics') }}</dd>
     </dl>
   </div></div>
 </div>

@@ -1,21 +1,21 @@
 {% extends "base.html" %}
 {% from "_m.html" import kpi %}
-{% block title %}Payables{% endblock %}
+{% block title %}{{ _('Payables') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Accounts payable</h1><div class="sub">Supplier invoices for goods received and not yet paid. Amounts include IVA.</div></div></div>
+<div class="page-head"><div><h1>{{ _('Accounts payable') }}</h1><div class="sub">{{ _('Supplier invoices for goods received and not yet paid. Amounts include IVA.') }}</div></div></div>
 <div class="kpis">
-  {{ kpi('Total owed', grand|cop(true), pos|length ~ ' purchase orders') }}
-  {{ kpi('Due in the next 14 days', upcoming|cop(true), '') }}
-  {% for b in buckets %}{% if b != 'Current' %}{{ kpi(b ~ ' days overdue', totals[b]|cop(true), '') }}{% endif %}{% endfor %}
+  {{ kpi(_('Total owed'), grand|cop(true), _('{n} purchase orders', n=pos|length)) }}
+  {{ kpi(_('Due in the next 14 days'), upcoming|cop(true), '') }}
+  {% for b in buckets %}{% if b != 'Current' %}{{ kpi(_('{range} days overdue', range=b), totals[b]|cop(true), '') }}{% endif %}{% endfor %}
 </div>
 <div class="card">
   {% if pos %}
-  <div class="table-wrap"><table class="t"><thead><tr><th>PO</th><th>Supplier</th><th>Received</th><th>Due</th><th>Status</th><th class="num">Invoiced</th><th class="num">Paid</th><th class="num">Owed</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="t"><thead><tr><th>{{ _('PO') }}</th><th>{{ _('Supplier') }}</th><th>{{ _('Received') }}</th><th>{{ _('Due') }}</th><th>{{ _('Status') }}</th><th class="num">{{ _('Invoiced') }}</th><th class="num">{{ _('Paid') }}</th><th class="num">{{ _('Owed') }}</th></tr></thead><tbody>
   {% for p in pos %}<tr><td><a href="{{ url_for('purchasing.po_detail', pid=p.id) }}">{{ p.number }}</a></td><td>{{ p.supplier.name }}</td><td>{{ p.received_date|fdate }}</td>
     <td class="nowrap" {% if p.due_date and p.due_date < T %}style="color:var(--bad)"{% endif %}>{{ p.due_date|fdate }}</td>
-    <td>{% set b = bucket((T - p.due_date).days if p.due_date else 0) %}{{ ('Overdue ' ~ b ~ 'd')|badge if b != 'Current' else 'Not due'|badge }}</td>
+    <td>{% set b = bucket((T - p.due_date).days if p.due_date else 0) %}{% if b != 'Current' %}<span class="badge badge-bad">{{ _('Overdue {range}d', range=b) }}</span>{% else %}{{ 'Not due'|badge }}{% endif %}</td>
     <td class="num">{{ (p.received_value * 1.19)|cop }}</td><td class="num">{{ p.amount_paid|cop }}</td><td class="num"><strong>{{ p.balance|cop }}</strong></td></tr>{% endfor %}
   </tbody></table></div>
-  {% else %}<div class="empty">Nothing owed to suppliers.</div>{% endif %}
+  {% else %}<div class="empty">{{ _('Nothing owed to suppliers.') }}</div>{% endif %}
 </div>
 {% endblock %}

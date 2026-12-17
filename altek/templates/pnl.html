@@ -1,35 +1,35 @@
 {% extends "base.html" %}
 {% from "_m.html" import kpi, chart %}
-{% block title %}Profit & loss{% endblock %}
+{% block title %}{{ _('Profit & loss') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Profit & loss</h1>
-  <div class="sub">Management view, last 12 months: invoiced revenue ex-IVA, cost of goods sold at standard cost (materials plus plant labour and overhead), sales/design/admin payroll at full employer cost, and operating expenses. Not a statutory statement.</div></div></div>
+<div class="page-head"><div><h1>{{ _('Profit & loss') }}</h1>
+  <div class="sub">{{ _('Management view, last 12 months: invoiced revenue ex-IVA, cost of goods sold at standard cost (materials plus plant labour and overhead), sales/design/admin payroll at full employer cost, and operating expenses. Not a statutory statement.') }}</div></div></div>
 <div class="kpis">
-  {{ kpi('Revenue', totals.revenue|cop(true), '12 months, ex-IVA') }}
-  {{ kpi('Gross margin', ('%.1f%%'|format(totals.gross / totals.revenue * 100)) if totals.revenue else '—', totals.gross|cop(true) ~ ' after cost of goods') }}
-  {{ kpi('Operating profit', totals.operating|cop(true), ('%.1f%% of revenue'|format(totals.operating / totals.revenue * 100)) if totals.revenue else '') }}
-  {{ kpi('Net cash before taxes', totals.net_cash|cop(true), 'Collections minus payments; IVA and income tax not included') }}
+  {{ kpi(_('Revenue'), totals.revenue|cop(true), _('12 months, ex-IVA')) }}
+  {{ kpi(_('Gross margin'), (totals.gross / totals.revenue * 100)|pct if totals.revenue else '—', _('{amount} after cost of goods', amount=totals.gross|cop(true))) }}
+  {{ kpi(_('Operating profit'), totals.operating|cop(true), _('{pct} of revenue', pct=(totals.operating / totals.revenue * 100)|pct) if totals.revenue else '') }}
+  {{ kpi(_('Net cash before taxes'), totals.net_cash|cop(true), _('Collections minus payments; IVA and income tax not included')) }}
 </div>
 <div class="card" style="margin-bottom:16px">
-  <div class="hd"><h2>Operating profit by month</h2><span class="sub">The current month is partial</span></div>
+  <div class="hd"><h2>{{ _('Operating profit by month') }}</h2><span class="sub">{{ _('The current month is partial') }}</span></div>
   <div class="bd">{{ chart(dict(pnl_chart, partialLast=true), 'col', 230, 'Month') }}</div>
 </div>
 <div class="card">
   <div class="table-wrap"><table class="t">
-    <thead><tr><th></th>{% for m, r in rows %}<th class="num">{{ m.strftime('%b %y') }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+    <thead><tr><th></th>{% for m, r in rows %}<th class="num">{{ m|fdate('%b %y') }}</th>{% endfor %}<th class="num">{{ _('Total') }}</th></tr></thead>
     <tbody>
       {% for key, label, strong in [('revenue', 'Revenue', true), ('cogs', 'Cost of goods sold', false), ('gross', 'Gross profit', true), ('payroll', 'Payroll — sales, design & admin', false), ('expenses', 'Operating expenses', false), ('operating', 'Operating profit', true)] %}
       <tr>
-        <td class="nowrap">{% if strong %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</td>
+        <td class="nowrap">{% if strong %}<strong>{{ _(label) }}</strong>{% else %}{{ _(label) }}{% endif %}</td>
         {% for m, r in rows %}<td class="num" {% if r[key] < 0 %}style="color:var(--bad)"{% endif %}>{% if strong %}<strong>{{ r[key]|cop(true) }}</strong>{% else %}{{ r[key]|cop(true) }}{% endif %}</td>{% endfor %}
         <td class="num"><strong>{{ totals[key]|cop(true) }}</strong></td>
       </tr>
       {% endfor %}
-      <tr><td class="muted">Gross margin</td>{% for m, r in rows %}<td class="num muted">{{ ('%.0f%%'|format(r.margin)) if r.margin is not none else '—' }}</td>{% endfor %}<td></td></tr>
-      <tr><td colspan="{{ rows|length + 2 }}" style="background:var(--surface-2);font-weight:600;font-size:12px;color:var(--ink-2)">Cash</td></tr>
-      <tr><td>Customer collections (incl. IVA)</td>{% for m, r in rows %}<td class="num">{{ r.cash_in|cop(true) }}</td>{% endfor %}<td class="num">{{ totals.cash_in|cop(true) }}</td></tr>
-      <tr><td>Paid to suppliers, staff & for expenses</td>{% for m, r in rows %}<td class="num">{{ r.cash_out|cop(true) }}</td>{% endfor %}<td class="num">{{ totals.cash_out|cop(true) }}</td></tr>
-      <tr><td><strong>Net cash before taxes</strong></td>{% for m, r in rows %}<td class="num" {% if r.net_cash < 0 %}style="color:var(--bad)"{% endif %}><strong>{{ r.net_cash|cop(true) }}</strong></td>{% endfor %}<td class="num"><strong>{{ totals.net_cash|cop(true) }}</strong></td></tr>
+      <tr><td class="muted">{{ _('Gross margin') }}</td>{% for m, r in rows %}<td class="num muted">{{ r.margin|pct(0) if r.margin is not none else '—' }}</td>{% endfor %}<td></td></tr>
+      <tr><td colspan="{{ rows|length + 2 }}" style="background:var(--surface-2);font-weight:600;font-size:12px;color:var(--ink-2)">{{ _('Cash') }}</td></tr>
+      <tr><td>{{ _('Customer collections (incl. IVA)') }}</td>{% for m, r in rows %}<td class="num">{{ r.cash_in|cop(true) }}</td>{% endfor %}<td class="num">{{ totals.cash_in|cop(true) }}</td></tr>
+      <tr><td>{{ _('Paid to suppliers, staff & for expenses') }}</td>{% for m, r in rows %}<td class="num">{{ r.cash_out|cop(true) }}</td>{% endfor %}<td class="num">{{ totals.cash_out|cop(true) }}</td></tr>
+      <tr><td><strong>{{ _('Net cash before taxes') }}</strong></td>{% for m, r in rows %}<td class="num" {% if r.net_cash < 0 %}style="color:var(--bad)"{% endif %}><strong>{{ r.net_cash|cop(true) }}</strong></td>{% endfor %}<td class="num"><strong>{{ totals.net_cash|cop(true) }}</strong></td></tr>
     </tbody>
   </table></div>
 </div>

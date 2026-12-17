@@ -17,16 +17,22 @@
   });
 
   // ---------------------------------------------------------------- number formatting
+  var ES = document.documentElement.lang === "es";
+  // en: 1,234.5   es (Colombia): 1.234,5
+  function fmt(n, digits) {
+    var s = n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return ES ? s.replace(/,/g, "\u0000").replace(/\./g, ",").replace(/\u0000/g, ".") : s;
+  }
   function cop(v, compact) {
     if (v === null || v === undefined || isNaN(v)) return "—";
     var a = Math.abs(v), s;
     if (compact) {
-      if (a >= 1e9) s = "$" + (a / 1e9).toFixed(a >= 1e10 ? 1 : 2) + "B";
-      else if (a >= 1e6) s = "$" + (a / 1e6).toFixed(a >= 1e8 ? 0 : 1) + "M";
-      else if (a >= 1e3) s = "$" + Math.round(a / 1e3) + "k";
-      else s = "$" + Math.round(a);
+      if (a >= 1e9) s = "$" + fmt(a / 1e9, a >= 1e10 ? 1 : 2) + (ES ? " mil M" : "B");
+      else if (a >= 1e6) s = "$" + fmt(a / 1e6, a >= 1e8 ? 0 : 1) + (ES ? " M" : "M");
+      else if (a >= 1e3) s = "$" + fmt(a / 1e3, 0) + (ES ? " mil" : "k");
+      else s = "$" + fmt(a, 0);
     } else {
-      s = "$" + Math.round(a).toLocaleString("en-US");
+      s = "$" + fmt(a, 0);
     }
     return (v < 0 ? "-" : "") + s;
   }
@@ -106,7 +112,7 @@
       }
       var hit = el("rect", { "class": "hit", x: m.l + band * i, y: m.t, width: band, height: ih }, svg);
       hit.addEventListener("mouseenter", function () {
-        tip.show(cx, Math.min(y1, y0), "<b>" + esc(d.labels[i]) + "</b><br>" + cop(v) + (i === n - 1 && d.partialLast ? " (so far)" : ""));
+        tip.show(cx, Math.min(y1, y0), "<b>" + esc(d.labels[i]) + "</b><br>" + cop(v) + (i === n - 1 && d.partialLast ? (ES ? " (parcial)" : " (so far)") : ""));
       });
       hit.addEventListener("mouseleave", tip.hide);
     });
@@ -116,7 +122,7 @@
   function barChart(box, d) {
     box.innerHTML = "";
     var n = d.values.length;
-    if (!n) { box.innerHTML = '<div class="empty">No data for this period.</div>'; return; }
+    if (!n) { box.innerHTML = '<div class="empty">' + (ES ? "Sin datos para este periodo." : "No data for this period.") + '</div>'; return; }
     var W = box.clientWidth || 500, row = 30, H = n * row + 6;
     var labelW = Math.min(Math.max.apply(null, d.labels.map(function (l) { return String(l).length; })) * 6.6 + 12, W * 0.5);
     var valW = 58, iw = Math.max(W - labelW - valW, 20);
@@ -135,7 +141,7 @@
       vt.textContent = cop(v, true);
       var hit = el("rect", { "class": "hit", x: 0, y: yy - 4, width: W, height: row }, svg);
       hit.addEventListener("mouseenter", function () {
-        tip.show(labelW + w / 2, yy, "<b>" + esc(name) + "</b><br>" + cop(v) + (total ? " · " + (v / total * 100).toFixed(1) + "%" : ""));
+        tip.show(labelW + w / 2, yy, "<b>" + esc(name) + "</b><br>" + cop(v) + (total ? " · " + fmt(v / total * 100, 1) + "%" : ""));
       });
       hit.addEventListener("mouseleave", tip.hide);
     });

@@ -1,5 +1,5 @@
 {% from "_m.html" import icon %}<!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,22 +13,23 @@
 {% macro nav(endpoint, label, ic, match=None, args={}) -%}
   {%- set cur = request.endpoint or '' -%}
   {%- set on = cur == endpoint or (match and cur.startswith(match)) -%}
-  <a href="{{ url_for(endpoint, **args) }}" class="{{ 'on' if on }}" {% if on %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
+  <a href="{{ url_for(endpoint, **args) }}" class="{{ 'on' if on }}" {% if on %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ _(label) }}</span></a>
 {%- endmacro %}
 <div class="app">
-  <aside class="side" aria-label="Main navigation">
+  <aside class="side" aria-label="{{ _('Main navigation') }}">
     <div class="brand"><span class="mark">ALT<i>E</i>K</span><span class="sub">ERP</span></div>
     <nav>
       {{ nav('dashboard.index', 'Dashboard', 'home') }}
       {% if can('sales') %}
-      <div class="nav-group"><span>Sales</span>
+      <div class="nav-group"><span>{{ _('Sales') }}</span>
         {{ nav('sales.orders', 'Orders & quotes', 'cart', 'sales.order') }}
         {{ nav('sales.customers', 'Customers', 'users', 'sales.customer') }}
         {{ nav('sales.deliveries', 'Deliveries', 'truck') }}
+        {% if can('inventory') %}{{ nav('inventory.catalog', 'Catalog', 'image') }}{% endif %}
       </div>
       {% endif %}
       {% if can('inventory') or can('production') %}
-      <div class="nav-group"><span>Operations</span>
+      <div class="nav-group"><span>{{ _('Operations') }}</span>
         {% if can('inventory') %}
         {{ nav('inventory.products', 'Products', 'box', 'inventory.product') }}
         {{ nav('inventory.stock', 'Inventory', 'layers') }}
@@ -42,19 +43,19 @@
       </div>
       {% endif %}
       {% if can('purchasing') %}
-      <div class="nav-group"><span>Purchasing</span>
+      <div class="nav-group"><span>{{ _('Purchasing') }}</span>
         {{ nav('purchasing.orders', 'Purchase orders', 'doc', 'purchasing.po') }}
         {{ nav('purchasing.suppliers', 'Suppliers', 'handshake', 'purchasing.supplier') }}
       </div>
       {% endif %}
       {% if can('hr') %}
-      <div class="nav-group"><span>People</span>
+      <div class="nav-group"><span>{{ _('People') }}</span>
         {{ nav('hr.employees', 'Employees', 'id', 'hr.employee') }}
         {{ nav('hr.payroll', 'Payroll', 'cash', 'hr.') if not ep.startswith('hr.employee') else nav('hr.payroll', 'Payroll', 'cash') }}
       </div>
       {% endif %}
       {% if can('finance') %}
-      <div class="nav-group"><span>Finance</span>
+      <div class="nav-group"><span>{{ _('Finance') }}</span>
         {{ nav('finance.receivables', 'Receivables', 'in') }}
         {{ nav('finance.payables', 'Payables', 'out') }}
         {{ nav('finance.expenses', 'Expenses', 'receipt', 'finance.expense') }}
@@ -62,13 +63,13 @@
       </div>
       {% endif %}
       {% if can('reports') or g.user.role in ('admin', 'manager') %}
-      <div class="nav-group"><span>Insight</span>
+      <div class="nav-group"><span>{{ _('Insight') }}</span>
         {% if can('reports') %}{{ nav('reports.sales', 'Sales analytics', 'chart') }}{% endif %}
         {% if g.user.role in ('admin', 'manager') %}{{ nav('dashboard.activity', 'Activity log', 'clock') }}{% endif %}
       </div>
       {% endif %}
       {% if can('admin') %}
-      <div class="nav-group"><span>Admin</span>
+      <div class="nav-group"><span>{{ _('Admin') }}</span>
         {{ nav('admin.users', 'Users & access', 'shield', 'admin.user') }}
         {{ nav('admin.settings', 'Settings', 'gear') }}
       </div>
@@ -77,16 +78,20 @@
   </aside>
   <div class="main">
     <header class="top">
-      <button class="menu-btn" type="button" aria-label="Open menu">{{ icon('menu') }}</button>
+      <button class="menu-btn" type="button" aria-label="{{ _('Open menu') }}">{{ icon('menu') }}</button>
       <form class="search" action="{{ url_for('dashboard.search') }}" method="get" role="search">
-        <input type="search" name="q" value="{{ request.args.get('q', '') if ep == 'dashboard.search' }}" placeholder="Search orders, customers, products, lots…" aria-label="Search">
+        <input type="search" name="q" value="{{ request.args.get('q', '') if ep == 'dashboard.search' }}" placeholder="{{ _('Search orders, customers, products, lots…') }}" aria-label="{{ _('Search') }}">
       </form>
       <div class="who">
-        <span><strong>{{ g.user.full_name }}</strong> <span class="role">· {{ ROLES.get(g.user.role, g.user.role) }}</span></span>
-        <a href="{{ url_for('auth.change_password') }}" class="small">Password</a>
+        <div class="lang" role="group" aria-label="{{ _('Language') }}">
+          <a href="{{ url_for('set_lang', code='en', next=request.full_path) }}" class="{{ 'on' if lang == 'en' }}" hreflang="en" title="English">EN</a>
+          <a href="{{ url_for('set_lang', code='es', next=request.full_path) }}" class="{{ 'on' if lang == 'es' }}" hreflang="es" title="Español">ES</a>
+        </div>
+        <span><strong>{{ g.user.full_name }}</strong> <span class="role">· {{ _(ROLES.get(g.user.role, g.user.role)) }}</span></span>
+        <a href="{{ url_for('auth.change_password') }}" class="small">{{ _('Password') }}</a>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn sm" type="submit">Sign out</button>
+          <button class="btn sm" type="submit">{{ _('Sign out') }}</button>
         </form>
       </div>
     </header>

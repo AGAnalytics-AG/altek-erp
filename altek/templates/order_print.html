@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body style="background:var(--bg)">
-<div class="doc-bar"><button class="btn primary" onclick="window.print()">Print / save as PDF</button>
-  <a class="btn" href="{{ url_for('sales.order_detail', oid=o.id) }}">Back to order</a></div>
+<div class="doc-bar"><button class="btn primary" onclick="window.print()">{{ _('Print / save as PDF') }}</button>
+  <a class="btn" href="{{ url_for('sales.order_detail', oid=o.id) }}">{{ _('Back to order') }}</a></div>
 <div class="doc">
   <div class="head">
     <div>

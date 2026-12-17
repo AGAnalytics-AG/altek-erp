@@ -4,6 +4,9 @@ from datetime import date, datetime
 from flask import request
 from markupsafe import Markup, escape
 
+from .i18n import _, get_lang, group
+from .i18n import strftime as i18n_strftime
+
 
 class Field:
     def __init__(self, name, label, type="text", choices=None, required=False, help="",
@@ -69,13 +72,13 @@ def bind_form(fields, obj, form=None):
         try:
             v = parse_value(f, raw)
         except (ValueError, TypeError):
-            errors[f.name] = "Invalid value"
+            errors[f.name] = _("Invalid value")
             continue
         if f.required and v in (None, ""):
-            errors[f.name] = "Required"
+            errors[f.name] = _("Required")
             continue
         if f.min is not None and v is not None and v < f.min:
-            errors[f.name] = f"Must be at least {f.min}"
+            errors[f.name] = _("Must be at least {n}", n=num(f.min))
             continue
         if f.type in ("number", "money") and v is None:
             v = 0
@@ -103,15 +106,16 @@ def cop(v, compact=False):
     if v is None or v == "":
         return "—"
     v = float(v)
+    es = get_lang() == "es"
     if compact:
         a = abs(v)
         if a >= 1e9:
-            return f"${v / 1e9:,.2f}B"
+            return group(f"${v / 1e9:,.2f}") + (" mil M" if es else "B")
         if a >= 1e6:
-            return f"${v / 1e6:,.1f}M"
+            return group(f"${v / 1e6:,.1f}") + (" M" if es else "M")
         if a >= 1e3:
-            return f"${v / 1e3:,.0f}k"
-    s = f"${abs(v):,.0f}"
+            return group(f"${v / 1e3:,.0f}") + (" mil" if es else "k")
+    s = group(f"${abs(v):,.0f}")
     return "-" + s if v < 0 else s
 
 
@@ -120,20 +124,36 @@ def num(v, digits=None):
         return "—"
     v = float(v)
     if digits is None:
-        return f"{v:,.0f}" if abs(v - round(v)) < 1e-9 else f"{v:,.2f}"
-    return f"{v:,.{digits}f}"
+        s = f"{v:,.0f}" if abs(v - round(v)) < 1e-9 else f"{v:,.2f}"
+    else:
+        s = f"{v:,.{digits}f}"
+    return group(s)
+
+
+def plain(v):
+    """A number for an <input value>: no thousands separator, '.' decimal."""
+    if v is None or v == "":
+        return ""
+    v = float(v)
+    return f"{v:.0f}" if abs(v - round(v)) < 1e-9 else f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def pct(v, digits=1):
+    if v is None:
+        return "—"
+    return group(f"{float(v):,.{digits}f}") + "%"
 
 
 def fdate(v, fmt="%d %b %Y"):
     if not v:
         return "—"
-    return v.strftime(fmt)
+    return i18n_strftime(v, fmt)
 
 
 def fdatetime(v):
     if not v:
         return "—"
-    return v.strftime("%d %b %Y %H:%M")
+    return i18n_strftime(v, "%d %b %Y %H:%M")
 
 
 STATUS_TONES = {
@@ -142,15 +162,16 @@ STATUS_TONES = {
     "In Production": "warn", "Quality Check": "warn", "Partially Received": "warn", "Partial": "warn",
     "Ready": "accent", "Delivered": "good", "Received": "good", "Completed": "good", "Paid": "good",
     "Active": "good", "Cancelled": "muted", "Inactive": "muted", "Unpaid": "bad", "Overdue": "bad",
-    "Low": "bad", "OK": "good",
+    "Low": "bad", "OK": "good", "Not due": "neutral",
 }
 
 
 def badge(v):
+    """Status pill. The stored value is English; the label follows the user's language."""
     if v in (None, "", "—"):
         return Markup('<span class="muted">—</span>')
-    tone = STATUS_TONES.get(v, "neutral")
-    return Markup(f'<span class="badge badge-{tone}">{escape(v)}</span>')
+    tone = STATUS_TONES.get(v, "bad" if str(v).startswith("Overdue") else "neutral")
+    return Markup(f'<span class="badge badge-{tone}">{escape(_(v))}</span>')
 
 
 def render_cell(col, row):
@@ -160,7 +181,7 @@ def render_cell(col, row):
     elif col.fmt == "num":
         out = num(v)
     elif col.fmt == "pct":
-        out = "—" if v is None else f"{v:,.1f}%"
+        out = pct(v)
     elif col.fmt == "date":
         out = fdate(v)
     elif col.fmt == "datetime":
@@ -168,7 +189,7 @@ def render_cell(col, row):
     elif col.fmt == "badge":
         return badge(v)
     elif col.fmt == "bool":
-        out = "Yes" if v else "No"
+        out = _("Yes") if v else _("No")
     elif col.fmt == "html":
         return Markup(v)
     else:
@@ -181,5 +202,6 @@ def render_cell(col, row):
 
 
 def register_filters(app):
-    app.jinja_env.filters.update(cop=cop, num=num, fdate=fdate, fdatetime=fdatetime, badge=badge)
-    app.jinja_env.globals.update(render_cell=render_cell)
+    app.jinja_env.filters.update(cop=cop, num=num, fdate=fdate, fdatetime=fdatetime, badge=badge, pct=pct,
+                                 plain=plain)
+    app.jinja_env.globals.update(render_cell=render_cell, _=_)

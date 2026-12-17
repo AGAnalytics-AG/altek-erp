@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Search{% endblock %}
+{% block title %}{{ _('Search') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Search</h1><div class="sub">{% if q|length < 2 %}Type at least two characters.{% else %}{{ total }} result{{ '' if total == 1 else 's' }} for “{{ q }}”{% endif %}</div></div></div>
+<div class="page-head"><div><h1>{{ _('Search') }}</h1><div class="sub">{% if q|length < 2 %}{{ _('Type at least two characters.') }}{% elif total == 1 %}{{ _('1 result for “{q}”', q=q) }}{% else %}{{ _('{n} results for “{q}”', n=total|num, q=q) }}{% endif %}</div></div></div>
 {% for section, items in results.items() if items %}
-<div class="card" style="margin-bottom:14px"><div class="hd"><h2>{{ section }}</h2><span class="sub">{{ items|length }}</span></div>
+<div class="card" style="margin-bottom:14px"><div class="hd"><h2>{{ _(section) }}</h2><span class="sub">{{ items|length }}</span></div>
   <div class="table-wrap"><table class="t compact"><tbody>
   {% for x in items %}<tr>
-    {% if section == 'Customers' %}<td><a href="{{ url_for('sales.customer_detail', cid=x.id) }}">{{ x.name }}</a></td><td class="small muted">{{ x.code }} · {{ x.ctype }} · {{ x.city }}</td>
-    {% elif section == 'Sales orders' %}<td><a href="{{ url_for('sales.order_detail', oid=x.id) }}">{{ x.number }}</a>{% if x.invoice_number %} · {{ x.invoice_number }}{% endif %}</td><td class="small muted">{{ x.customer.name }} · {{ x.status }} · {{ x.total|cop }}</td>
-    {% elif section == 'Products' %}<td><a href="{{ url_for('inventory.product_detail', pid=x.id) }}">{{ x.name }}</a></td><td class="small muted">{{ x.sku }} · {{ x.category }}</td>
-    {% elif section == 'Production orders' %}<td><a href="{{ url_for('production.detail', pid=x.id) }}">{{ x.number }}</a>{% if x.lot_code %} · lot {{ x.lot_code }}{% endif %}</td><td class="small muted">{{ x.product.name }} · {{ x.status }}</td>
-    {% elif section == 'Suppliers' %}<td><a href="{{ url_for('purchasing.supplier_detail', sid=x.id) }}">{{ x.name }}</a></td><td class="small muted">{{ x.category }} · {{ x.city }}</td>
-    {% elif section == 'Employees' %}<td><a href="{{ url_for('hr.employee_detail', eid=x.id) }}">{{ x.full_name }}</a></td><td class="small muted">{{ x.code }} · {{ x.position }}</td>
+    {% if section == 'Customers' %}<td><a href="{{ url_for('sales.customer_detail', cid=x.id) }}">{{ x.name }}</a></td><td class="small muted">{{ x.code }} · {{ _(x.ctype) if x.ctype else '—' }} · {{ x.city }}</td>
+    {% elif section == 'Sales orders' %}<td><a href="{{ url_for('sales.order_detail', oid=x.id) }}">{{ x.number }}</a>{% if x.invoice_number %} · {{ x.invoice_number }}{% endif %}</td><td class="small muted">{{ x.customer.name }} · {{ _(x.status) }} · {{ x.total|cop }}</td>
+    {% elif section == 'Products' %}<td><a href="{{ url_for('inventory.product_detail', pid=x.id) }}">{{ x.name }}</a></td><td class="small muted">{{ x.sku }} · {{ _(x.category) if x.kind == 'raw' and x.category else x.category }}</td>
+    {% elif section == 'Production orders' %}<td><a href="{{ url_for('production.detail', pid=x.id) }}">{{ x.number }}</a>{% if x.lot_code %} · {{ _('lot {code}', code=x.lot_code) }}{% endif %}</td><td class="small muted">{{ x.product.name }} · {{ _(x.status) }}</td>
+    {% elif section == 'Suppliers' %}<td><a href="{{ url_for('purchasing.supplier_detail', sid=x.id) }}">{{ x.name }}</a></td><td class="small muted">{{ _(x.category) if x.category else '—' }} · {{ x.city }}</td>
+    {% elif section == 'Employees' %}<td><a href="{{ url_for('hr.employee_detail', eid=x.id) }}">{{ x.full_name }}</a></td><td class="small muted">{{ x.code }} · {{ _(x.position) if x.position else '—' }}</td>
     {% endif %}
   </tr>{% endfor %}
   </tbody></table></div></div>
 {% else %}
-{% if q|length >= 2 %}<div class="card"><div class="empty">Nothing found.</div></div>{% endif %}
+{% if q|length >= 2 %}<div class="card"><div class="empty">{{ _('Nothing found.') }}</div></div>{% endif %}
 {% endfor %}
 {% endblock %}

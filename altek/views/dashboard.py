@@ -6,6 +6,8 @@ from sqlalchemy import or_
 
 from .. import can
 from .. import services as S
+from ..i18n import _
+from ..i18n import strftime as i18n_strftime
 from ..models import (
     ActivityLog, Customer, Employee, Location, PayrollRun, Product, ProductionOrder, SalesOrder,
     SalesOrderLine, StockLevel, Supplier, db, today,
@@ -104,8 +106,8 @@ def index():
     by_line = revenue_split(start12, T, "line")
     by_loc = revenue_split(start12, T, "location")
 
-    chart_rev = dict(labels=[m.strftime("%b %y") for m in months], values=[round(v) for v in rev],
-                     fmt="cop", title="Invoiced revenue by month")
+    chart_rev = dict(labels=[i18n_strftime(m, "%b %y") for m in months], values=[round(v) for v in rev],
+                     fmt="cop", title=_("Invoiced revenue by month"))
     return render_template(
         "dashboard.html", T=T, this_m=this_m, lm_to_date=lm_to_date,
         mtd_change=((this_m - lm_to_date) / lm_to_date * 100) if lm_to_date else None,
@@ -114,8 +116,9 @@ def index():
         ar_total=ar_total, ar_overdue=ar_overdue, inv_value=inv_value, low=low[:8], low_count=len(low),
         prod_open=prod_open[:8], prod_open_count=len(prod_open), prod_late=prod_late, last_run=last_run,
         upcoming=upcoming, recent=recent, chart_rev=chart_rev,
-        chart_line=dict(labels=[k for k, _ in by_line], values=[round(v) for _, v in by_line], fmt="cop"),
-        chart_loc=dict(labels=[k for k, _ in by_loc], values=[round(v) for _, v in by_loc], fmt="cop"),
+        chart_line=dict(labels=[_(k) if k == "Other" else k for k, v in by_line], values=[round(v) for k, v in by_line],
+                        fmt="cop"),
+        chart_loc=dict(labels=[k for k, v in by_loc], values=[round(v) for k, v in by_loc], fmt="cop"),
         rev_12m=sum(rev),
     )
 

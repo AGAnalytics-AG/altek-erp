@@ -1,47 +1,47 @@
 {% extends "base.html" %}
-{% block title %}Material planning{% endblock %}
+{% block title %}{{ _('Material planning') }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>Material planning</h1>
-    <div class="sub">Raw materials needed by {{ planned|length }} planned production orders, against plant stock and purchase orders already on the way.</div></div>
+  <div><h1>{{ _('Material planning') }}</h1>
+    <div class="sub">{{ _('Raw materials needed by {n} planned production orders, against plant stock and purchase orders already on the way.', n=planned|length) }}</div></div>
   <div class="actions">
-    <a class="btn" href="{{ url_for('production.planning', all=1) if not show_all else url_for('production.planning') }}">{{ 'Show all materials' if not show_all else 'Show only what to order' }}</a>
+    <a class="btn" href="{{ url_for('production.planning', all=1) if not show_all else url_for('production.planning') }}">{{ _('Show all materials') if not show_all else _('Show only what to order') }}</a>
   </div>
 </div>
 <form method="post" action="{{ url_for('production.planning_purchase') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="card">
-    <div class="hd"><h2>{{ 'All raw materials' if show_all else 'Suggested purchases' }}</h2>
-      {% if shortages and can('purchasing') %}<button class="btn primary sm" type="submit">Create draft POs for selected</button>{% endif %}</div>
+    <div class="hd"><h2>{{ _('All raw materials') if show_all else _('Suggested purchases') }}</h2>
+      {% if shortages and can('purchasing') %}<button class="btn primary sm" type="submit">{{ _('Create draft POs for selected') }}</button>{% endif %}</div>
     {% set rows_shown = rows if show_all else shortages %}
     {% if rows_shown %}
     <div class="table-wrap"><table class="t">
-      <thead><tr><th style="width:28px"></th><th>Material</th><th>Supplier</th><th class="num">At plant</th><th class="num">On order</th><th class="num">Needed by planned production</th>
-        <th class="num">Projected</th><th class="num">Reorder at</th><th class="num">Suggest</th></tr></thead>
+      <thead><tr><th style="width:28px"></th><th>{{ _('Material') }}</th><th>{{ _('Supplier') }}</th><th class="num">{{ _('At plant') }}</th><th class="num">{{ _('On order') }}</th><th class="num">{{ _('Needed by planned production') }}</th>
+        <th class="num">{{ _('Projected') }}</th><th class="num">{{ _('Reorder at') }}</th><th class="num">{{ _('Suggest') }}</th></tr></thead>
       <tbody>
       {% for r in rows_shown %}
         <tr>
-          <td>{% if r.suggested > 0 %}<input type="checkbox" name="product_id" value="{{ r.product.id }}" checked aria-label="Order {{ r.product.name }}">{% endif %}</td>
-          <td><a href="{{ url_for('inventory.product_detail', pid=r.product.id) }}">{{ r.product.name }}</a><div class="small muted">{{ r.product.category }} · {{ r.product.uom }}</div></td>
+          <td>{% if r.suggested > 0 %}<input type="checkbox" name="product_id" value="{{ r.product.id }}" checked aria-label="{{ _('Order {name}', name=r.product.name) }}">{% endif %}</td>
+          <td><a href="{{ url_for('inventory.product_detail', pid=r.product.id) }}">{{ r.product.name }}</a><div class="small muted">{{ _(r.product.category) }} · {{ r.product.uom }}</div></td>
           <td class="small">{{ r.product.supplier.name if r.product.supplier else '—' }}</td>
           <td class="num">{{ r.on_hand|num }}</td><td class="num">{{ r.incoming|num }}</td><td class="num">{{ r.required|num }}</td>
           <td class="num" {% if r.projected < 0 %}style="color:var(--bad);font-weight:650"{% endif %}>{{ r.projected|num }}</td>
           <td class="num">{{ r.product.reorder_point|num }}</td>
-          <td class="num">{% if r.suggested > 0 %}<strong>{{ r.suggested|num }}</strong>{% if r.shortage > 0 %} <span class="badge badge-bad">short</span>{% endif %}{% else %}—{% endif %}</td>
+          <td class="num">{% if r.suggested > 0 %}<strong>{{ r.suggested|num }}</strong>{% if r.shortage > 0 %} <span class="badge badge-bad">{{ _('short') }}</span>{% endif %}{% else %}—{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody></table></div>
-    {% else %}<div class="empty">Nothing to order — projected stock covers planned production and reorder points.</div>{% endif %}
+    {% else %}<div class="empty">{{ _('Nothing to order — projected stock covers planned production and reorder points.') }}</div>{% endif %}
   </div>
 </form>
 <div class="card" style="margin-top:16px">
-  <div class="hd"><h2>Planned production waiting to start</h2></div>
+  <div class="hd"><h2>{{ _('Planned production waiting to start') }}</h2></div>
   {% if planned %}
-  <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Product</th><th class="num">Qty</th><th>For</th><th>Due</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Production order') }}</th><th>{{ _('Product') }}</th><th class="num">{{ _('Qty') }}</th><th>{{ _('For') }}</th><th>{{ _('Due date') }}</th></tr></thead><tbody>
   {% for p in planned %}<tr><td><a href="{{ url_for('production.detail', pid=p.id) }}">{{ p.number }}</a></td><td>{{ p.product.name }}</td><td class="num">{{ p.qty|num }}</td>
-    <td>{{ p.sales_order.customer.name if p.sales_order else 'Stock' }}</td><td>{{ p.due_date|fdate }}</td></tr>{% endfor %}
+    <td>{{ p.sales_order.customer.name if p.sales_order else _('Stock') }}</td><td>{{ p.due_date|fdate }}</td></tr>{% endfor %}
   </tbody></table></div>
-  {% else %}<div class="empty">No planned production.</div>{% endif %}
+  {% else %}<div class="empty">{{ _('No planned production.') }}</div>{% endif %}
 </div>
-<p class="small muted" style="margin-top:10px">Projected = at plant + on order − needed. Suggested quantity covers any shortage and brings stock back to 1.5× the reorder point.</p>
+<p class="small muted" style="margin-top:10px">{{ _('Projected = at plant + on order − needed. Suggested quantity covers any shortage and brings stock back to 1.5× the reorder point.') }}</p>
 {% endblock %}

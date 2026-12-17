@@ -4,28 +4,28 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="crumbs"><a href="{{ url_for('sales.orders') }}">Orders</a> /</div>
-    <h1>{{ 'Quote' if o.status == 'Quote' else 'Order' }} {{ o.number }} {{ o.status|badge }}</h1>
-    <div class="sub"><a href="{{ url_for('sales.customer_detail', cid=o.customer_id) }}">{{ o.customer.name }}</a> · {{ o.location.name if o.location }} · {{ o.channel }}{% if o.sales_rep %} · {{ o.sales_rep.full_name }}{% endif %}</div>
+    <div class="crumbs"><a href="{{ url_for('sales.orders') }}">{{ _('Orders') }}</a> /</div>
+    <h1>{{ _('Quote {number}', number=o.number) if o.status == 'Quote' else _('Order {number}', number=o.number) }} {{ o.status|badge }}</h1>
+    <div class="sub"><a href="{{ url_for('sales.customer_detail', cid=o.customer_id) }}">{{ o.customer.name }}</a> · {{ o.location.name if o.location }} · {{ _(o.channel) }}{% if o.sales_rep %} · {{ o.sales_rep.full_name }}{% endif %}</div>
   </div>
   <div class="actions">
-    <a class="btn" href="{{ url_for('sales.order_print', oid=o.id) }}" target="_blank">{{ 'Print invoice' if o.invoice_number else 'Print quote' }}</a>
+    <a class="btn" href="{{ url_for('sales.order_print', oid=o.id) }}" target="_blank">{{ _('Print invoice') if o.invoice_number else _('Print quote') }}</a>
     {% if o.status == 'Quote' %}
-      <a class="btn" href="{{ url_for('sales.order_edit', oid=o.id) }}">Edit</a>
+      <a class="btn" href="{{ url_for('sales.order_edit', oid=o.id) }}">{{ _('Edit') }}</a>
       <form method="post" action="{{ url_for('sales.order_confirm', oid=o.id) }}" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn primary" type="submit">Confirm order</button>
+        <button class="btn primary" type="submit">{{ _('Confirm order') }}</button>
       </form>
     {% elif o.status == 'Ready' %}
-      <form method="post" action="{{ url_for('sales.order_deliver', oid=o.id) }}" class="inline" data-confirm="Mark {{ o.number }} as delivered? Stock leaves inventory and the invoice is issued.">
+      <form method="post" action="{{ url_for('sales.order_deliver', oid=o.id) }}" class="inline" data-confirm="{{ _('Mark {order} as delivered? Stock leaves inventory and the invoice is issued.', order=o.number) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn primary" type="submit">Mark delivered</button>
+        <button class="btn primary" type="submit">{{ _('Mark delivered') }}</button>
       </form>
     {% endif %}
     {% if o.status in ('Confirmed', 'In Production', 'Ready') and not o.invoice_number %}
       <form method="post" action="{{ url_for('sales.order_invoice', oid=o.id) }}" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn" type="submit">Invoice now</button>
+        <button class="btn" type="submit">{{ _('Invoice now') }}</button>
       </form>
     {% endif %}
   </div>
@@ -36,38 +36,38 @@
   {{ steps(['Quote', 'In Production', 'Ready', 'Delivered'] if o.production_orders else ['Quote', 'Ready', 'Delivered'], 'In Production' if o.status == 'Confirmed' else o.status) }}
 </div></div>
 {% else %}
-<div class="flash error">Cancelled{% if o.cancel_reason %}: {{ o.cancel_reason }}{% endif %}</div>
+<div class="flash error">{{ _('Cancelled') }}{% if o.cancel_reason %}: {{ _(o.cancel_reason) if o.cancel_reason == 'Cancelled by user' else o.cancel_reason }}{% endif %}</div>
 {% endif %}
 
 <div class="grid g-2-1">
   <div class="stack">
     <div class="card">
-      <div class="hd"><h2>Products</h2></div>
+      <div class="hd"><h2>{{ _('Products') }}</h2></div>
       <div class="table-wrap">
       <table class="t">
-        <thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Disc.</th><th class="num">Line total</th>
-          {% if o.status == 'Quote' %}<th class="num">Free stock</th>{% elif o.status in ('Confirmed', 'In Production', 'Ready') %}<th>Source</th>{% endif %}</tr></thead>
+        <thead><tr><th>{{ _('Product') }}</th><th class="num">{{ _('Qty') }}</th><th class="num">{{ _('Unit price') }}</th><th class="num">{{ _('Disc.') }}</th><th class="num">{{ _('Line total') }}</th>
+          {% if o.status == 'Quote' %}<th class="num">{{ _('Free stock') }}</th>{% elif o.status in ('Confirmed', 'In Production', 'Ready') %}<th>{{ _('Source') }}</th>{% endif %}</tr></thead>
         <tbody>
         {% for l in o.lines %}
           <tr>
-            <td><a href="{{ url_for('inventory.product_detail', pid=l.product_id) }}">{{ l.product.name }}</a><div class="small muted">{{ l.product.sku }}{% if l.product.made_to_order %} · made to order{% endif %}</div></td>
+            <td><div class="with-thumb">{% if l.product.photo %}<img class="thumb" src="{{ l.product.photo }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}<div><a href="{{ url_for('inventory.product_detail', pid=l.product_id) }}">{{ l.product.name }}</a><div class="small muted">{{ l.product.sku }}{% if l.product.made_to_order %} · {{ _('made to order') }}{% endif %}</div></div></div></td>
             <td class="num">{{ l.qty|num }} {{ l.product.uom }}</td>
             <td class="num">{{ l.unit_price|cop }}</td>
             <td class="num">{{ (l.discount_pct|num ~ '%') if l.discount_pct else '—' }}</td>
             <td class="num">{{ l.line_total|cop }}</td>
             {% if o.status == 'Quote' %}
               {% set av = availability[l.id] %}
-              <td class="num">{% if l.product.made_to_order %}<span class="muted">MTO</span>{% else %}{{ av.free|num }}{% if av.free < l.qty %} <span class="badge badge-warn">make {{ (l.qty - [av.free, 0]|max)|num }}</span>{% endif %}{% endif %}</td>
+              <td class="num">{% if l.product.made_to_order %}<span class="muted">{{ _('MTO') }}</span>{% else %}{{ av.free|num }}{% if av.free < l.qty %} <span class="badge badge-warn">{{ _('make {n}', n=(l.qty - [av.free, 0]|max)|num) }}</span>{% endif %}{% endif %}</td>
             {% elif o.status in ('Confirmed', 'In Production', 'Ready') %}
-              <td class="small">{% if l.from_stock_qty %}{{ l.from_stock_qty|num }} from stock{% endif %}{% if l.from_stock_qty and l.to_produce_qty %} · {% endif %}{% if l.to_produce_qty %}{{ l.to_produce_qty|num }} to produce{% endif %}</td>
+              <td class="small">{% if l.from_stock_qty %}{{ _('{n} from stock', n=l.from_stock_qty|num) }}{% endif %}{% if l.from_stock_qty and l.to_produce_qty %} · {% endif %}{% if l.to_produce_qty %}{{ _('{n} to produce', n=l.to_produce_qty|num) }}{% endif %}</td>
             {% endif %}
           </tr>
         {% endfor %}
         </tbody>
         <tfoot>
-          <tr><td colspan="4" class="num">Subtotal</td><td class="num">{{ o.subtotal|cop }}</td>{% if o.status in ('Quote', 'Confirmed', 'In Production', 'Ready') %}<td></td>{% endif %}</tr>
+          <tr><td colspan="4" class="num">{{ _('Subtotal') }}</td><td class="num">{{ o.subtotal|cop }}</td>{% if o.status in ('Quote', 'Confirmed', 'In Production', 'Ready') %}<td></td>{% endif %}</tr>
           <tr><td colspan="4" class="num">IVA 19%</td><td class="num">{{ o.iva|cop }}</td>{% if o.status in ('Quote', 'Confirmed', 'In Production', 'Ready') %}<td></td>{% endif %}</tr>
-          <tr><td colspan="4" class="num">Total</td><td class="num">{{ o.total|cop }}</td>{% if o.status in ('Quote', 'Confirmed', 'In Production', 'Ready') %}<td></td>{% endif %}</tr>
+          <tr><td colspan="4" class="num">{{ _('Total') }}</td><td class="num">{{ o.total|cop }}</td>{% if o.status in ('Quote', 'Confirmed', 'In Production', 'Ready') %}<td></td>{% endif %}</tr>
         </tfoot>
       </table>
       </div>
@@ -75,57 +75,57 @@
 
     {% if o.production_orders %}
     <div class="card">
-      <div class="hd"><h2>Production</h2></div>
-      <div class="table-wrap"><table class="t compact"><thead><tr><th>Order</th><th>Product</th><th class="num">Qty</th><th>Status</th><th>Stage</th><th>Due</th><th>Lot</th></tr></thead><tbody>
+      <div class="hd"><h2>{{ _('Production') }}</h2></div>
+      <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Production order') }}</th><th>{{ _('Product') }}</th><th class="num">{{ _('Qty') }}</th><th>{{ _('Status') }}</th><th>{{ _('Stage') }}</th><th>{{ _('Due') }}</th><th>{{ _('Lot') }}</th></tr></thead><tbody>
       {% for p in o.production_orders %}
         <tr><td><a href="{{ url_for('production.detail', pid=p.id) }}">{{ p.number }}</a></td><td>{{ p.product.name }}</td><td class="num">{{ p.qty|num }}</td>
-          <td>{{ p.status|badge }}</td><td>{{ p.stage or '—' }}</td><td class="nowrap">{{ p.due_date|fdate }}</td>
+          <td>{{ p.status|badge }}</td><td>{{ _(p.stage) if p.stage else '—' }}</td><td class="nowrap">{{ p.due_date|fdate }}</td>
           <td>{% if p.lot_code %}<a href="{{ url_for('inventory.trace', q=p.lot_code) }}">{{ p.lot_code }}</a>{% else %}—{% endif %}</td></tr>
       {% endfor %}
       </tbody></table></div>
     </div>
     {% endif %}
 
-    {% if o.notes %}<div class="card"><div class="hd"><h2>Notes</h2></div><div class="bd" style="white-space:pre-line">{{ o.notes }}</div></div>{% endif %}
+    {% if o.notes %}<div class="card"><div class="hd"><h2>{{ _('Notes') }}</h2></div><div class="bd" style="white-space:pre-line">{{ o.notes }}</div></div>{% endif %}
   </div>
 
   <div class="stack">
     <div class="card"><div class="bd">
       <dl class="facts">
-        <dt>Quoted</dt><dd>{{ o.order_date|fdate }}</dd>
-        {% if o.confirmed_at %}<dt>Confirmed</dt><dd>{{ o.confirmed_at|fdate }}</dd>{% endif %}
-        <dt>Promised</dt><dd>{{ o.promised_date|fdate }}{% if o.promised_date and o.promised_date < T and o.status in ('Confirmed', 'In Production', 'Ready') %} <span class="badge badge-bad">late</span>{% endif %}</dd>
-        {% if o.delivered_at %}<dt>Delivered</dt><dd>{{ o.delivered_at|fdate }}</dd>{% endif %}
-        <dt>Installation</dt><dd>{{ 'Yes' if o.installation else 'No' }}</dd>
-        {% if o.install_address %}<dt>Address</dt><dd>{{ o.install_address }}</dd>{% endif %}
-        {% if o.invoice_number %}<dt>Invoice</dt><dd>{{ o.invoice_number }} · {{ o.invoice_date|fdate }}</dd>
-        <dt>Due</dt><dd>{{ o.due_date|fdate }}</dd>{% endif %}
-        <dt>Created by</dt><dd>{{ o.created_by }}</dd>
+        <dt>{{ _('Quoted') }}</dt><dd>{{ o.order_date|fdate }}</dd>
+        {% if o.confirmed_at %}<dt>{{ _('Confirmed') }}</dt><dd>{{ o.confirmed_at|fdate }}</dd>{% endif %}
+        <dt>{{ _('Promised') }}</dt><dd>{{ o.promised_date|fdate }}{% if o.promised_date and o.promised_date < T and o.status in ('Confirmed', 'In Production', 'Ready') %} <span class="badge badge-bad">{{ _('late') }}</span>{% endif %}</dd>
+        {% if o.delivered_at %}<dt>{{ _('Delivered') }}</dt><dd>{{ o.delivered_at|fdate }}</dd>{% endif %}
+        <dt>{{ _('Installation') }}</dt><dd>{{ _('Yes') if o.installation else _('No') }}</dd>
+        {% if o.install_address %}<dt>{{ _('Address') }}</dt><dd>{{ o.install_address }}</dd>{% endif %}
+        {% if o.invoice_number %}<dt>{{ _('Invoice') }}</dt><dd>{{ o.invoice_number }} · {{ o.invoice_date|fdate }}</dd>
+        <dt>{{ _('Due') }}</dt><dd>{{ o.due_date|fdate }}</dd>{% endif %}
+        <dt>{{ _('Created by') }}</dt><dd>{{ o.created_by }}</dd>
       </dl>
     </div></div>
 
     {% if o.status not in ('Quote', 'Cancelled') %}
     <div class="card">
-      <div class="hd"><h2>Payments</h2>{{ o.payment_status|badge }}</div>
+      <div class="hd"><h2>{{ _('Payments') }}</h2>{{ o.payment_status|badge }}</div>
       <div class="bd">
         <dl class="facts" style="margin-bottom:12px">
-          <dt>Total</dt><dd class="num" style="text-align:left">{{ o.total|cop }}</dd>
-          <dt>Paid</dt><dd>{{ o.amount_paid|cop }}</dd>
-          <dt>Balance</dt><dd><strong>{{ o.balance|cop }}</strong></dd>
+          <dt>{{ _('Total') }}</dt><dd class="num" style="text-align:left">{{ o.total|cop }}</dd>
+          <dt>{{ _('Paid') }}</dt><dd>{{ o.amount_paid|cop }}</dd>
+          <dt>{{ _('Balance') }}</dt><dd><strong>{{ o.balance|cop }}</strong></dd>
         </dl>
         {% for p in o.payments|sort(attribute='at') %}
-          <div class="small" style="padding:6px 0;border-top:1px solid var(--line)">{{ p.at|fdate }} · <strong>{{ p.amount|cop }}</strong> · {{ p.method }}<div class="muted">{{ p.reference or '' }} · {{ p.user_name }}</div></div>
+          <div class="small" style="padding:6px 0;border-top:1px solid var(--line)">{{ p.at|fdate }} · <strong>{{ p.amount|cop }}</strong> · {{ _(p.method) }}<div class="muted">{{ p.reference or '' }} · {{ p.user_name }}</div></div>
         {% endfor %}
         {% if o.balance > 0 %}
         <form method="post" action="{{ url_for('sales.order_payment', oid=o.id) }}" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="form-grid">
-            <div class="field"><label for="amount">Amount</label><input id="amount" name="amount" type="number" step="1" min="1" max="{{ o.balance|round|int }}" value="{{ o.balance|round|int }}" required></div>
-            <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="{{ T.strftime('%Y-%m-%d') }}"></div>
-            <div class="field"><label for="method">Method</label><select id="method" name="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></div>
-            <div class="field"><label for="reference">Reference</label><input id="reference" name="reference" placeholder="Bank ref, voucher…"></div>
+            <div class="field"><label for="amount">{{ _('Amount') }}</label><input id="amount" name="amount" type="number" step="1" min="1" max="{{ o.balance|round|int }}" value="{{ o.balance|round|int }}" required></div>
+            <div class="field"><label for="date">{{ _('Date') }}</label><input id="date" name="date" type="date" value="{{ T.strftime('%Y-%m-%d') }}"></div>
+            <div class="field"><label for="method">{{ _('Method') }}</label><select id="method" name="method">{% for m in methods %}<option value="{{ m }}">{{ _(m) }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="reference">{{ _('Reference') }}</label><input id="reference" name="reference" placeholder="{{ _('Bank ref, voucher…') }}"></div>
           </div>
-          <div class="form-actions" style="margin-top:12px"><button class="btn primary sm" type="submit">Record payment</button></div>
+          <div class="form-actions" style="margin-top:12px"><button class="btn primary sm" type="submit">{{ _('Record payment') }}</button></div>
         </form>
         {% endif %}
       </div>
@@ -134,11 +134,11 @@
 
     {% if o.status in ('Quote', 'Confirmed', 'In Production', 'Ready') %}
     <div class="card"><div class="bd">
-      <form method="post" action="{{ url_for('sales.order_cancel', oid=o.id) }}" data-confirm="Cancel {{ o.number }}? Planned production for it is cancelled too.">
+      <form method="post" action="{{ url_for('sales.order_cancel', oid=o.id) }}" data-confirm="{{ _('Cancel {order}? Planned production for it is cancelled too.', order=o.number) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="reason">Cancel this {{ 'quote' if o.status == 'Quote' else 'order' }}</label>
-          <input id="reason" name="reason" placeholder="Reason (client declined, duplicate…)"></div>
-        <div class="form-actions" style="margin-top:10px"><button class="btn danger sm" type="submit">Cancel {{ 'quote' if o.status == 'Quote' else 'order' }}</button></div>
+        <div class="field"><label for="reason">{{ _('Cancel this quote') if o.status == 'Quote' else _('Cancel this order') }}</label>
+          <input id="reason" name="reason" placeholder="{{ _('Reason (client declined, duplicate…)') }}"></div>
+        <div class="form-actions" style="margin-top:10px"><button class="btn danger sm" type="submit">{{ _('Cancel quote') if o.status == 'Quote' else _('Cancel order') }}</button></div>
       </form>
     </div></div>
     {% endif %}

@@ -3,8 +3,9 @@ import os
 import secrets
 from datetime import timedelta
 
-from flask import Flask, abort, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, g, make_response, redirect, render_template, request, session, url_for
 
+from .i18n import LANGS, _, get_lang
 from .models import User, db
 from .ui import register_filters
 
@@ -30,7 +31,7 @@ ACCESS = {
     "admin": {"admin"},
 }
 
-PUBLIC_ENDPOINTS = {"auth.login", "static", "health"}
+PUBLIC_ENDPOINTS = {"auth.login", "static", "health", "set_lang"}
 
 
 def can(module):
@@ -53,6 +54,19 @@ def _secret_key(app):
     with open(path, "w") as fh:
         fh.write(key)
     return key
+
+
+def _add_missing_columns():
+    """Tiny forward-only migration for columns added after a database was created."""
+    from sqlalchemy import inspect, text
+    wanted = {"product": {"image_url": "VARCHAR(300)"}}
+    insp = inspect(db.engine)
+    with db.engine.begin() as conn:
+        for table, cols in wanted.items():
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 def create_app(test_config=None):
@@ -89,6 +103,19 @@ def create_app(test_config=None):
     def health():
         return {"ok": True}
 
+    @app.get("/lang/<code>")
+    def set_lang(code):
+        target = request.args.get("next") or request.referrer or "/"
+        if not target.startswith("/") or target.startswith("//"):
+            from urllib.parse import urlparse
+            parts = urlparse(target)
+            target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        resp = make_response(redirect(target))
+        if code in LANGS:
+            resp.set_cookie("lang", code, max_age=365 * 24 * 3600, samesite="Lax", httponly=True,
+                            secure=bool(os.environ.get("RENDER")))
+        return resp
+
     @app.before_request
     def load_user_and_guard():
         g.user = None
@@ -106,7 +133,7 @@ def create_app(test_config=None):
         if request.method == "POST":
             token = session.get("csrf")
             if not token or request.form.get("csrf_token") != token:
-                abort(400, "Your form expired. Go back, reload the page and try again.")
+                abort(400, "Your form expired. Go back, reload the page and try again.")  # translated in the 400 handler
         if g.user is not None and request.blueprints:
             module = request.blueprints[0]
             if module in ACCESS and not can(module):
@@ -134,25 +161,27 @@ def create_app(test_config=None):
     @app.context_processor
     def inject():
         from .models import now
-        return dict(csrf_token=csrf_token, can=can, ROLES=ROLES, entity_url=entity_url, now_hour=now().hour)
+        return dict(csrf_token=csrf_token, can=can, ROLES=ROLES, entity_url=entity_url, now_hour=now().hour,
+                    lang=get_lang())
 
     @app.errorhandler(403)
     def forbidden(e):
-        return render_template("error.html", code=403, title="No access",
-                               message="Your role doesn't include this part of the ERP. Ask an administrator if you need it."), 403
+        return render_template("error.html", code=403, title=_("No access"),
+                               message=_("Your role doesn't include this part of the ERP. Ask an administrator if you need it.")), 403
 
     @app.errorhandler(404)
     def not_found(e):
-        return render_template("error.html", code=404, title="Not found",
-                               message="That page or record doesn't exist."), 404
+        return render_template("error.html", code=404, title=_("Not found"),
+                               message=_("That page or record doesn't exist.")), 404
 
     @app.errorhandler(400)
     def bad_request(e):
-        return render_template("error.html", code=400, title="Something was off with that request",
-                               message=getattr(e, "description", "")), 400
+        return render_template("error.html", code=400, title=_("Something was off with that request"),
+                               message=_(getattr(e, "description", "") or "")), 400
 
     with app.app_context():
         db.create_all()
+        _add_missing_columns()
         from .seed import ensure_admin, seed_if_empty
         if app.config["SEED_DEMO_DATA"]:
             seed_if_empty()

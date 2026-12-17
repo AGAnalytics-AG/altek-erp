@@ -4,6 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
 from .. import services as S
+from ..i18n import _
 from ..models import Customer, Employee, Location, Product, SalesOrder, db, today
 from ..ui import Col, Field, bind_form, parse_date, to_float
 from .common import get_or_404, location_choices, page_of, run
@@ -13,24 +14,30 @@ bp = Blueprint("sales", __name__, url_prefix="/sales")
 CUSTOMER_TYPES = ["Residential", "Architect / Designer", "Contract (hotel / builder)", "Corporate",
                   "Export distributor"]
 CHANNELS = ["Showroom", "Designer trade", "Contract", "Export", "Online"]
+ID_TYPES = ["CC", "NIT", "CE", "Passport", "Tax ID"]  # Colombian codes stay as they are
+
+
+def id_type_label(t):
+    """CC / NIT / CE are Colombian codes; only the English ones get translated."""
+    return _(t) if t in ("Passport", "Tax ID") else t
 
 
 def customer_fields():
     return [
-        Field("name", "Name / company", required=True, full=True),
-        Field("ctype", "Customer type", "select", CUSTOMER_TYPES, required=True),
-        Field("location_id", "Home showroom", "select_int", lambda: location_choices(False)),
-        Field("id_type", "ID type", "select", ["CC", "NIT", "CE", "Passport", "Tax ID"]),
-        Field("id_number", "ID / NIT number"),
-        Field("contact_name", "Contact person"),
-        Field("email", "Email", "email"),
-        Field("phone", "Phone"),
-        Field("city", "City"),
-        Field("address", "Address", full=True),
-        Field("payment_terms", "Payment terms (days)", "number", min=0,
-              help="0 = 50% deposit on confirmation, balance before delivery"),
-        Field("credit_limit", "Credit limit (COP)", "money", min=0),
-        Field("notes", "Notes", "textarea", full=True),
+        Field("name", _("Name / company"), required=True, full=True),
+        Field("ctype", _("Customer type"), "select", [(t, _(t)) for t in CUSTOMER_TYPES], required=True),
+        Field("location_id", _("Home showroom"), "select_int", lambda: location_choices(False)),
+        Field("id_type", _("ID type"), "select", [(t, id_type_label(t)) for t in ID_TYPES]),
+        Field("id_number", _("ID / NIT number")),
+        Field("contact_name", _("Contact person")),
+        Field("email", _("Email"), "email"),
+        Field("phone", _("Phone")),
+        Field("city", _("City")),
+        Field("address", _("Address"), full=True),
+        Field("payment_terms", _("Payment terms (days)"), "number", min=0,
+              help=_("0 = 50% deposit on confirmation, balance before delivery")),
+        Field("credit_limit", _("Credit limit (COP)"), "money", min=0),
+        Field("notes", _("Notes"), "textarea", full=True),
     ]
 
 
@@ -58,27 +65,29 @@ def orders():
         q = q.filter(SalesOrder.order_date <= parse_date(f["to"], today()))
     page = page_of(q.order_by(SalesOrder.order_date.desc(), SalesOrder.id.desc()))
     cols = [
-        Col("Order", lambda o: o.number, link=lambda o: url_for("sales.order_detail", oid=o.id)),
-        Col("Date", lambda o: o.order_date, "date"),
-        Col("Customer", lambda o: o.customer.name, link=lambda o: url_for("sales.customer_detail", cid=o.customer_id)),
-        Col("Showroom", lambda o: o.location.code if o.location else "—"),
-        Col("Channel", lambda o: o.channel),
-        Col("Status", lambda o: o.status, "badge"),
-        Col("Payment", lambda o: o.payment_status, "badge"),
-        Col("Total", lambda o: o.total, "cop"),
-        Col("Balance", lambda o: o.balance if o.status not in ("Quote", "Cancelled") else None, "cop"),
+        Col(_("Order"), lambda o: o.number, link=lambda o: url_for("sales.order_detail", oid=o.id)),
+        Col(_("Date"), lambda o: o.order_date, "date"),
+        Col(_("Customer"), lambda o: o.customer.name, link=lambda o: url_for("sales.customer_detail", cid=o.customer_id)),
+        Col(_("Showroom"), lambda o: o.location.code if o.location else "—"),
+        Col(_("Channel"), lambda o: _(o.channel)),
+        Col(_("Status"), lambda o: o.status, "badge"),
+        Col(_("Payment"), lambda o: o.payment_status, "badge"),
+        Col(_("Total"), lambda o: o.total, "cop"),
+        Col(_("Balance"), lambda o: o.balance if o.status not in ("Quote", "Cancelled") else None, "cop"),
     ]
     filters = [
-        dict(name="q", label="Search", type="search", placeholder="Order, invoice or customer"),
-        dict(name="status", label="Status", type="select",
-             options=[("", "All statuses"), ("open", "Open (confirmed → ready)")] + [(s, s) for s in S.ORDER_STATUSES]),
-        dict(name="location", label="Showroom", type="select", options=location_choices()),
-        dict(name="channel", label="Channel", type="select", options=[("", "All channels")] + [(c, c) for c in CHANNELS]),
-        dict(name="from", label="From", type="date"),
-        dict(name="to", label="To", type="date"),
+        dict(name="q", label=_("Search"), type="search", placeholder=_("Order, invoice or customer")),
+        dict(name="status", label=_("Status"), type="select",
+             options=[("", _("All statuses")), ("open", _("Open (confirmed → ready)"))]
+             + [(s, _(s)) for s in S.ORDER_STATUSES]),
+        dict(name="location", label=_("Showroom"), type="select", options=location_choices()),
+        dict(name="channel", label=_("Channel"), type="select",
+             options=[("", _("All channels"))] + [(c, _(c)) for c in CHANNELS]),
+        dict(name="from", label=_("From"), type="date"),
+        dict(name="to", label=_("To"), type="date"),
     ]
-    return render_template("list.html", title="Sales orders", page=page, cols=cols, filters=filters,
-                           actions=[("New quote", url_for("sales.order_new"), "primary")],
+    return render_template("list.html", title=_("Sales orders"), page=page, cols=cols, filters=filters,
+                           actions=[(_("New quote"), url_for("sales.order_new"), "primary")],
                            export=url_for("reports.export", what="orders"))
 
 
@@ -121,7 +130,7 @@ def order_new():
         customer = db.session.get(Customer, request.form.get("customer_id", type=int) or 0)
         location = db.session.get(Location, request.form.get("location_id", type=int) or 0)
         if not customer or not location:
-            flash("Choose a customer and a showroom.", "error")
+            flash(_("Choose a customer and a showroom."), "error")
             return render_template("order_form.html", **_order_form_context(customer_id=request.form.get("customer_id", type=int)))
         rep = db.session.get(Employee, request.form.get("sales_rep_id", type=int) or 0)
         ok, order = run(S.create_order, customer, location, _parse_lines(),
@@ -131,7 +140,7 @@ def order_new():
                         install_address=request.form.get("install_address", ""),
                         notes=request.form.get("notes", ""))
         if ok:
-            flash(f"Quote {order.number} created.", "ok")
+            flash(_("Quote {number} created.", number=order.number), "ok")
             return redirect(url_for("sales.order_detail", oid=order.id))
     return render_template("order_form.html", **_order_form_context(customer_id=request.args.get("customer", type=int)))
 
@@ -140,7 +149,7 @@ def order_new():
 def order_edit(oid):
     order = get_or_404(SalesOrder, oid)
     if order.status != "Quote":
-        flash("Only quotes can be edited. Cancel and re-quote to change a confirmed order.", "error")
+        flash(_("Only quotes can be edited. Cancel and re-quote to change a confirmed order."), "error")
         return redirect(url_for("sales.order_detail", oid=oid))
     if request.method == "POST":
         try:
@@ -155,7 +164,7 @@ def order_edit(oid):
             S.set_order_lines(order, _parse_lines())
             S.log("Edited quote", "sales_order", order.id, f"{order.number}, total ${order.total:,.0f}")
             db.session.commit()
-            flash("Quote updated.", "ok")
+            flash(_("Quote updated."), "ok")
             return redirect(url_for("sales.order_detail", oid=oid))
         except S.BusinessError as e:
             db.session.rollback()
@@ -181,22 +190,22 @@ def order_confirm(oid):
     order = get_or_404(SalesOrder, oid)
     ok, created = run(S.confirm_order, order)
     if ok:
-        flash(f"{order.number} confirmed — {len(created)} production order(s) created." if created
-              else f"{order.number} confirmed — everything is in stock and ready to deliver.", "ok")
+        flash(_("{order} confirmed — {n} production order(s) created.", order=order.number, n=len(created)) if created
+              else _("{order} confirmed — everything is in stock and ready to deliver.", order=order.number), "ok")
     return redirect(url_for("sales.order_detail", oid=oid))
 
 
 @bp.post("/orders/<int:oid>/deliver")
 def order_deliver(oid):
     order = get_or_404(SalesOrder, oid)
-    run(S.deliver_order, order, success=f"{order.number} delivered and invoiced.")
+    run(S.deliver_order, order, success=_("{order} delivered and invoiced.", order=order.number))
     return redirect(url_for("sales.order_detail", oid=oid))
 
 
 @bp.post("/orders/<int:oid>/invoice")
 def order_invoice(oid):
     order = get_or_404(SalesOrder, oid)
-    run(S.invoice_order, order, success="Invoice issued.")
+    run(S.invoice_order, order, success=_("Invoice issued."))
     return redirect(url_for("sales.order_detail", oid=oid))
 
 
@@ -204,14 +213,16 @@ def order_invoice(oid):
 def order_payment(oid):
     order = get_or_404(SalesOrder, oid)
     run(S.add_payment, order, to_float(request.form.get("amount")), request.form.get("method") or "Bank transfer",
-        request.form.get("reference", ""), at=parse_date(request.form.get("date")), success="Payment recorded.")
+        request.form.get("reference", ""), at=parse_date(request.form.get("date")), success=_("Payment recorded."))
     return redirect(url_for("sales.order_detail", oid=oid))
 
 
 @bp.post("/orders/<int:oid>/cancel")
 def order_cancel(oid):
     order = get_or_404(SalesOrder, oid)
-    run(S.cancel_order, order, request.form.get("reason") or "Cancelled by user", success=f"{order.number} cancelled.")
+    # the default reason is stored in English and translated where it is shown
+    run(S.cancel_order, order, request.form.get("reason") or "Cancelled by user",
+        success=_("{order} cancelled.", order=order.number))
     return redirect(url_for("sales.order_detail", oid=oid))
 
 
@@ -260,23 +271,24 @@ def customers():
                 s["last"] = o.order_date
     blank = dict(revenue=0, orders=0, balance=0, last=None)
     cols = [
-        Col("Code", lambda c: c.code),
-        Col("Customer", lambda c: c.name, link=lambda c: url_for("sales.customer_detail", cid=c.id)),
-        Col("Type", lambda c: c.ctype),
-        Col("City", lambda c: c.city),
-        Col("Showroom", lambda c: c.location.code if c.location else "—"),
-        Col("Orders", lambda c: stats.get(c.id, blank)["orders"], "num"),
-        Col("Last order", lambda c: stats.get(c.id, blank)["last"], "date"),
-        Col("Invoiced (ex-IVA)", lambda c: stats.get(c.id, blank)["revenue"], "cop"),
-        Col("Balance due", lambda c: stats.get(c.id, blank)["balance"], "cop"),
+        Col(_("Code"), lambda c: c.code),
+        Col(_("Customer"), lambda c: c.name, link=lambda c: url_for("sales.customer_detail", cid=c.id)),
+        Col(_("Type"), lambda c: _(c.ctype)),
+        Col(_("City"), lambda c: c.city),
+        Col(_("Showroom"), lambda c: c.location.code if c.location else "—"),
+        Col(_("Orders"), lambda c: stats.get(c.id, blank)["orders"], "num"),
+        Col(_("Last order"), lambda c: stats.get(c.id, blank)["last"], "date"),
+        Col(_("Invoiced (ex-IVA)"), lambda c: stats.get(c.id, blank)["revenue"], "cop"),
+        Col(_("Balance due"), lambda c: stats.get(c.id, blank)["balance"], "cop"),
     ]
     filters = [
-        dict(name="q", label="Search", type="search", placeholder="Name, code, ID, city"),
-        dict(name="type", label="Type", type="select", options=[("", "All types")] + [(t, t) for t in CUSTOMER_TYPES]),
-        dict(name="location", label="Showroom", type="select", options=location_choices()),
+        dict(name="q", label=_("Search"), type="search", placeholder=_("Name, code, ID, city")),
+        dict(name="type", label=_("Type"), type="select",
+             options=[("", _("All types"))] + [(t, _(t)) for t in CUSTOMER_TYPES]),
+        dict(name="location", label=_("Showroom"), type="select", options=location_choices()),
     ]
-    return render_template("list.html", title="Customers", page=page, cols=cols, filters=filters,
-                           actions=[("New customer", url_for("sales.customer_new"), "primary")],
+    return render_template("list.html", title=_("Customers"), page=page, cols=cols, filters=filters,
+                           actions=[(_("New customer"), url_for("sales.customer_new"), "primary")],
                            export=url_for("reports.export", what="customers"))
 
 
@@ -293,26 +305,26 @@ def customer_new():
             c.code = f"CL-{c.id:04d}"
             S.log("Created customer", "customer", c.id, c.name)
             db.session.commit()
-            flash(f"Customer {c.name} created.", "ok")
+            flash(_("Customer {name} created.", name=c.name), "ok")
             return redirect(url_for("sales.customer_detail", cid=c.id))
-    return render_template("form.html", title="New customer", fields=fields, obj=c, errors=errors,
+    return render_template("form.html", title=_("New customer"), fields=fields, obj=c, errors=errors,
                            cancel=url_for("sales.customers"))
 
 
 @bp.route("/customers/<int:cid>/edit", methods=["GET", "POST"])
 def customer_edit(cid):
     c = get_or_404(Customer, cid)
-    fields = customer_fields() + [Field("active", "Active customer", "checkbox")]
+    fields = customer_fields() + [Field("active", _("Active customer"), "checkbox")]
     errors = {}
     if request.method == "POST":
         errors = bind_form(fields, c)
         if not errors:
             S.log("Edited customer", "customer", c.id, c.name)
             db.session.commit()
-            flash("Customer saved.", "ok")
+            flash(_("Customer saved."), "ok")
             return redirect(url_for("sales.customer_detail", cid=c.id))
         db.session.rollback()
-    return render_template("form.html", title=f"Edit {c.name}", fields=fields, obj=c, errors=errors,
+    return render_template("form.html", title=_("Edit {name}", name=c.name), fields=fields, obj=c, errors=errors,
                            cancel=url_for("sales.customer_detail", cid=c.id))
 
 

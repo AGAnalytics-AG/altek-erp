@@ -92,6 +92,7 @@ class Product(db.Model):
     lead_time_days = db.Column(db.Integer, default=10)
     supplier_id = db.Column(db.Integer, db.ForeignKey("supplier.id"))
     description = db.Column(db.Text)
+    image_url = db.Column(db.String(300))
     active = db.Column(db.Boolean, default=True)
 
     supplier = db.relationship("Supplier")
@@ -104,6 +105,11 @@ class Product(db.Model):
     @property
     def on_hand(self):
         return sum(s.qty for s in self.stock_levels)
+
+    @property
+    def photo(self):
+        from .photos import photo_for
+        return photo_for(self)
 
     @property
     def margin_pct(self):

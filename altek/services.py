@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta
 from flask import g, has_request_context
 from sqlalchemy import func
 
+from .i18n import _
 from .models import (
     ActivityLog, BomLine, Customer, Employee, Location, Payment, PayrollRun, Payslip,
     Product, ProductionOrder, PurchaseOrder, PurchaseOrderLine, SalesOrder, SalesOrderLine,
@@ -139,9 +140,9 @@ def move_stock(product, location, qty, kind, reference="", lot="", note="", at=N
     lvl = _level(product.id, location.id)
     new_qty = round((lvl.qty or 0) + qty, 4)
     if new_qty < -1e-9 and not allow_negative:
-        raise BusinessError(
-            f"Not enough {product.name} at {location.name}: "
-            f"{fmt_qty(lvl.qty)} {product.uom} on hand, {fmt_qty(-qty)} needed.")
+        raise BusinessError(_("Not enough {product} at {location}: {have} {uom} on hand, {need} needed.",
+                              product=product.name, location=location.name, have=fmt_qty(lvl.qty),
+                              uom=product.uom, need=fmt_qty(-qty)))
     lvl.qty = new_qty
     mv = StockMovement(
         at=as_dt(at), product_id=product.id, location_id=location.id, qty=qty, kind=kind,
@@ -154,8 +155,13 @@ def move_stock(product, location, qty, kind, reference="", lot="", note="", at=N
 
 
 def fmt_qty(v):
-    v = float(v or 0)
-    return f"{v:,.0f}" if abs(v - round(v)) < 1e-9 else f"{v:,.2f}"
+    from .ui import num
+    return num(v or 0)
+
+
+def _money(v):
+    from .ui import cop
+    return cop(v)
 
 
 def pending_production_by_product():
@@ -184,9 +190,9 @@ def free_qty(product_id, committed=None):
 
 def transfer_stock(product, from_loc, to_loc, qty, note="", at=None):
     if qty <= 0:
-        raise BusinessError("Quantity must be greater than zero.")
+        raise BusinessError(_("Quantity must be greater than zero."))
     if from_loc.id == to_loc.id:
-        raise BusinessError("Choose two different locations.")
+        raise BusinessError(_("Choose two different locations."))
     ref = next_number("transfer", "TR-")
     move_stock(product, from_loc, -qty, "transfer_out", ref, note=note, at=at)
     move_stock(product, to_loc, qty, "transfer_in", ref, note=note, at=at)
@@ -199,7 +205,7 @@ def adjust_stock(product, location, counted_qty, reason, at=None):
     current = stock_qty(product.id, location.id)
     delta = round(counted_qty - current, 4)
     if delta == 0:
-        raise BusinessError("The count matches the system — nothing to adjust.")
+        raise BusinessError(_("The count matches the system — nothing to adjust."))
     ref = next_number("adjustment", "AJ-")
     move_stock(product, location, delta, "adjustment", ref, note=reason, at=at, allow_negative=True)
     log("Adjusted stock", "product", product.id,
@@ -226,12 +232,12 @@ def recalc_order(order):
 def set_order_lines(order, lines):
     """lines: list of dicts with product, qty, unit_price, discount_pct."""
     if not lines:
-        raise BusinessError("Add at least one product line.")
+        raise BusinessError(_("Add at least one product line."))
     for l in list(order.lines):
         order.lines.remove(l)
     for l in lines:
         if l["qty"] <= 0:
-            raise BusinessError("Quantities must be greater than zero.")
+            raise BusinessError(_("Quantities must be greater than zero."))
         p = l["product"]
         order.lines.append(SalesOrderLine(
             product_id=p.id, product=p, qty=l["qty"], unit_price=l["unit_price"],
@@ -260,7 +266,7 @@ def create_order(customer, location, lines, channel="Showroom", sales_rep=None,
 
 def confirm_order(order, at=None):
     if order.status != "Quote":
-        raise BusinessError(f"Only quotes can be confirmed (this order is {order.status}).")
+        raise BusinessError(_("Only quotes can be confirmed (this order is {status}).", status=_(order.status)))
     committed = committed_by_product()
     created = []
     for line in order.lines:
@@ -296,7 +302,7 @@ def refresh_order_status(order, at=None):
 
 def deliver_order(order, at=None):
     if order.status != "Ready":
-        raise BusinessError(f"Only orders that are Ready can be delivered (this one is {order.status}).")
+        raise BusinessError(_("Only orders that are Ready can be delivered (this one is {status}).", status=_(order.status)))
     locs = [order.location] if order.location else []
     p_loc = plant()
     if p_loc and p_loc not in locs:
@@ -310,7 +316,7 @@ def deliver_order(order, at=None):
         have = stock_qty(pid)
         if have + 1e-9 < qty:
             p = db.session.get(Product, pid)
-            raise BusinessError(f"Cannot deliver: {p.name} needs {fmt_qty(qty)}, only {fmt_qty(have)} in stock.")
+            raise BusinessError(_("Cannot deliver: {product} needs {need}, only {have} in stock.", product=p.name, need=fmt_qty(qty), have=fmt_qty(have)))
     for line in order.lines:
         remaining = line.qty
         for loc in locs:
@@ -332,9 +338,9 @@ def deliver_order(order, at=None):
 
 def invoice_order(order, at=None):
     if order.invoice_number:
-        raise BusinessError(f"{order.number} is already invoiced ({order.invoice_number}).")
+        raise BusinessError(_("{order} is already invoiced ({invoice}).", order=order.number, invoice=order.invoice_number))
     if order.status in ("Quote", "Cancelled"):
-        raise BusinessError("Confirm the order before invoicing it.")
+        raise BusinessError(_("Confirm the order before invoicing it."))
     d = as_date(at)
     order.invoice_number = next_number("invoice", "FE-")
     order.invoice_date = d
@@ -345,11 +351,11 @@ def invoice_order(order, at=None):
 
 def add_payment(order, amount, method, reference="", at=None):
     if order.status in ("Quote", "Cancelled"):
-        raise BusinessError("Payments can only be recorded on confirmed orders.")
+        raise BusinessError(_("Payments can only be recorded on confirmed orders."))
     if amount <= 0:
-        raise BusinessError("Payment amount must be greater than zero.")
+        raise BusinessError(_("Payment amount must be greater than zero."))
     if amount > order.balance + 1:
-        raise BusinessError(f"Payment exceeds the balance due (${order.balance:,.0f}).")
+        raise BusinessError(_("Payment exceeds the balance due ({amount}).", amount=_money(order.balance)))
     p = Payment(order=order, at=as_date(at), amount=round(amount, 2), method=method,
                 reference=reference, user_name=current_user_name())
     db.session.add(p)
@@ -360,7 +366,7 @@ def add_payment(order, amount, method, reference="", at=None):
 
 def cancel_order(order, reason=""):
     if order.status in ("Delivered", "Cancelled"):
-        raise BusinessError(f"A {order.status.lower()} order cannot be cancelled.")
+        raise BusinessError(_("This order is {status} and can no longer be cancelled.", status=_(order.status)))
     for po in order.production_orders:
         if po.status == "Planned":
             po.status = "Cancelled"
@@ -376,9 +382,9 @@ def cancel_order(order, reason=""):
 
 def create_production_order(product, qty, sales_order=None, due=None, at=None, notes=""):
     if product.kind != "finished":
-        raise BusinessError("Production orders are for finished products.")
+        raise BusinessError(_("Production orders are for finished products."))
     if qty <= 0:
-        raise BusinessError("Quantity must be greater than zero.")
+        raise BusinessError(_("Quantity must be greater than zero."))
     d = as_date(at)
     po = ProductionOrder(
         number=next_number("production", "OP-"), product=product, qty=qty,
@@ -399,15 +405,15 @@ def material_needs(po):
 
 def start_production(po, at=None):
     if po.status != "Planned":
-        raise BusinessError(f"Only planned orders can be started (this one is {po.status}).")
+        raise BusinessError(_("Only planned orders can be started (this one is {status}).", status=_(po.status)))
     loc = plant()
     short = []
     for comp, need in material_needs(po):
         have = stock_qty(comp.id, loc.id)
         if have + 1e-9 < need:
-            short.append(f"{comp.name}: need {fmt_qty(need)} {comp.uom}, have {fmt_qty(have)}")
+            short.append(_("{item}: need {need} {uom}, have {have}", item=comp.name, need=fmt_qty(need), uom=comp.uom, have=fmt_qty(have)))
     if short:
-        raise BusinessError("Material shortage at the plant — " + "; ".join(short))
+        raise BusinessError(_("Material shortage at the plant — {items}", items="; ".join(short)))
     cost = 0
     for comp, need in material_needs(po):
         move_stock(comp, loc, -need, "production_issue", po.number, at=at,
@@ -432,14 +438,14 @@ def first_stage(product):
 
 def set_stage(po, stage):
     if po.status != "In Progress":
-        raise BusinessError("The stage can only change while the order is in progress.")
+        raise BusinessError(_("The stage can only change while the order is in progress."))
     po.stage = stage
     log("Moved production stage", "production_order", po.id, f"{po.number} → {stage}")
 
 
 def send_to_qc(po, at=None):
     if po.status != "In Progress":
-        raise BusinessError("Only orders in progress can go to quality check.")
+        raise BusinessError(_("Only orders in progress can go to quality check."))
     po.status = "Quality Check"
     po.stage = "Quality check"
     log("Sent to quality check", "production_order", po.id, po.number, at=as_dt(at))
@@ -447,7 +453,7 @@ def send_to_qc(po, at=None):
 
 def complete_production(po, at=None):
     if po.status not in ("In Progress", "Quality Check"):
-        raise BusinessError(f"Only orders in progress or in QC can be completed (this one is {po.status}).")
+        raise BusinessError(_("Only orders in progress or in QC can be completed (this one is {status}).", status=_(po.status)))
     d = as_dt(at)
     po.lot_code = f"L{d:%y%m%d}-{po.id:04d}"
     unit_cost = (po.material_cost / po.qty * LABOR_FACTOR) if po.qty else po.product.unit_cost
@@ -464,7 +470,7 @@ def complete_production(po, at=None):
 
 def cancel_production(po):
     if po.status != "Planned":
-        raise BusinessError("Only planned orders can be cancelled (materials have already been issued).")
+        raise BusinessError(_("Only planned orders can be cancelled (materials have already been issued)."))
     po.status = "Cancelled"
     log("Cancelled production", "production_order", po.id, po.number)
     if po.sales_order:
@@ -508,9 +514,9 @@ def recalc_po(po):
 
 def mark_po_ordered(po, at=None):
     if po.status != "Draft":
-        raise BusinessError("Only draft purchase orders can be sent.")
+        raise BusinessError(_("Only draft purchase orders can be sent."))
     if not po.lines:
-        raise BusinessError("Add at least one line before sending.")
+        raise BusinessError(_("Add at least one line before sending."))
     po.status = "Ordered"
     po.order_date = as_date(at)
     log("Sent purchase order", "purchase_order", po.id,
@@ -520,7 +526,7 @@ def mark_po_ordered(po, at=None):
 def receive_po(po, quantities, at=None):
     """quantities: {line_id: qty received now}."""
     if po.status not in ("Ordered", "Partially Received"):
-        raise BusinessError(f"Only ordered purchase orders can be received (this one is {po.status}).")
+        raise BusinessError(_("Only ordered purchase orders can be received (this one is {status}).", status=_(po.status)))
     loc = po.location or plant()
     got = 0
     for line in po.lines:
@@ -528,7 +534,7 @@ def receive_po(po, quantities, at=None):
         if q <= 0:
             continue
         if q > line.remaining + 1e-9:
-            raise BusinessError(f"{line.product.name}: receiving {fmt_qty(q)} but only {fmt_qty(line.remaining)} outstanding.")
+            raise BusinessError(_("{item}: receiving {qty} but only {left} outstanding.", item=line.product.name, qty=fmt_qty(q), left=fmt_qty(line.remaining)))
         move_stock(line.product, loc, q, "receipt", po.number, at=at, unit_cost=line.unit_cost,
                    note=f"From {po.supplier.name}")
         # moving weighted-average cost
@@ -539,7 +545,7 @@ def receive_po(po, quantities, at=None):
         line.received_qty = (line.received_qty or 0) + q
         got += q
     if got == 0:
-        raise BusinessError("Enter a quantity for at least one line.")
+        raise BusinessError(_("Enter a quantity for at least one line."))
     po.status = "Received" if all(l.remaining <= 1e-9 for l in po.lines) else "Partially Received"
     po.received_date = as_date(at)
     po.due_date = as_date(at) + timedelta(days=po.supplier.payment_terms or 30)
@@ -548,9 +554,9 @@ def receive_po(po, quantities, at=None):
 
 def add_supplier_payment(po, amount, method, reference="", at=None):
     if amount <= 0:
-        raise BusinessError("Payment amount must be greater than zero.")
+        raise BusinessError(_("Payment amount must be greater than zero."))
     if amount > po.balance + 1:
-        raise BusinessError(f"Payment exceeds the amount owed (${po.balance:,.0f}).")
+        raise BusinessError(_("Payment exceeds the amount owed ({amount}).", amount=_money(po.balance)))
     sp = SupplierPayment(po=po, at=as_date(at), amount=round(amount, 2), method=method,
                          reference=reference, user_name=current_user_name())
     db.session.add(sp)
@@ -561,7 +567,7 @@ def add_supplier_payment(po, amount, method, reference="", at=None):
 
 def cancel_po(po):
     if po.status not in ("Draft", "Ordered"):
-        raise BusinessError("Only draft or ordered purchase orders with nothing received can be cancelled.")
+        raise BusinessError(_("Only draft or ordered purchase orders with nothing received can be cancelled."))
     po.status = "Cancelled"
     log("Cancelled purchase order", "purchase_order", po.id, po.number)
 
@@ -661,7 +667,7 @@ def commissions_for(start, end):
 def create_payroll_run(year, month, at=None):
     period = f"{year:04d}-{month:02d}"
     if PayrollRun.query.filter_by(period=period).first():
-        raise BusinessError(f"A payroll run for {period} already exists.")
+        raise BusinessError(_("A payroll run for {period} already exists.", period=period))
     start, end = month_bounds(year, month)
     run = PayrollRun(period=period, period_start=start, period_end=end, status="Draft",
                      user_name=current_user_name(), created_at=as_dt(at))
@@ -688,7 +694,7 @@ def create_payroll_run(year, month, at=None):
 
 def approve_run(run, at=None):
     if run.status != "Draft":
-        raise BusinessError("Only draft runs can be approved.")
+        raise BusinessError(_("Only draft runs can be approved."))
     recalc_run(run)
     run.status = "Approved"
     run.approved_at = as_dt(at)
@@ -697,7 +703,7 @@ def approve_run(run, at=None):
 
 def pay_run(run, at=None):
     if run.status != "Approved":
-        raise BusinessError("Approve the run before marking it paid.")
+        raise BusinessError(_("Approve the run before marking it paid."))
     run.status = "Paid"
     run.paid_at = as_dt(at)
     log("Paid payroll", "payroll_run", run.id, f"{run.period}: ${run.total_net:,.0f} to bank", at=as_dt(at))
@@ -705,7 +711,7 @@ def pay_run(run, at=None):
 
 def reopen_run(run):
     if run.status != "Approved":
-        raise BusinessError("Only approved (unpaid) runs can be reopened.")
+        raise BusinessError(_("Only approved (unpaid) runs can be reopened."))
     run.status = "Draft"
     run.approved_at = None
     log("Reopened payroll", "payroll_run", run.id, run.period)

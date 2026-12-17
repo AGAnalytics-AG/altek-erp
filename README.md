@@ -21,6 +21,10 @@ All data is **invented** demo data, regenerated on first start (and from *Settin
 | **Reports** | Sales analytics by line, category, location, channel, rep; top customers and products; CSV exports |
 | **Admin** | Per-person users with roles (admin, manager, sales, production, warehouse, HR, finance) · activity log of every action · settings |
 
+**English / Spanish.** The **EN | ES** switch in the top bar (and on the sign-in page) changes every screen, number and date format: Colombian style (`$12.345.678`, `17 dic 2026`) in Spanish. The choice is remembered per browser. Printed quotes, invoices, purchase orders and payslips are always in Spanish.
+
+**Photos.** The **Catalog** (under Sales) and product pages show ALTEK photography from altek.com.co. Only the images ALTEK's site allows other sites to display are used; its `.jpg` uploads are hotlink-protected. To use other photos, put the files in `altek/static/img/` or any public URL, then set **Photo URL** on the product (*Products → Edit*). The category defaults live in `altek/photos.py`.
+
 Payroll parameters default to the 2026 values (SMMLV $1,750,905, transport $249,095, Decreto 1470 de 2025). They can be edited under *Payroll → settings*, so confirm them before relying on a run.
 
 ## Run it locally
@@ -57,7 +61,9 @@ Environment variables:
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite renders every screen and drives the main flows through the web UI: the full order cycle, purchasing, transfers and adjustments, payroll (including the Colombian contribution maths) and role restrictions.
+`tools\i18n_check.py` renders every page in Spanish and lists any English still on screen.
+
+The suite renders every screen (in English and in Spanish) and drives the main flows through the web UI: the full order cycle, purchasing, transfers and adjustments, payroll (including the Colombian contribution maths) and role restrictions.
 
 ## Layout
 
@@ -67,6 +73,8 @@ altek/__init__.py     app factory, login guard, CSRF, roles
 altek/models.py       database tables
 altek/services.py     business rules (stock, order cycle, production, purchasing, payroll)
 altek/seed.py         demo data — replays the last 6 weeks through services.py
+altek/i18n.py         English/Spanish switch; Spanish text in altek/translations/es*.json
+altek/photos.py       which ALTEK photo each product line / category uses
 altek/views/          one module per area
 altek/templates/      pages
 altek/static/         CSS and the small chart/line-editor script (no external dependencies)

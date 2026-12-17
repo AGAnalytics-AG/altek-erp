@@ -2,8 +2,9 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import or_
 
 from .. import services as S
+from ..i18n import _
 from ..models import Employee, PayrollRun, Payslip, db, today
-from ..ui import Col, Field, bind_form, to_float
+from ..ui import Col, Field, bind_form, cop, num, to_float
 from .common import csv_response, get_or_404, location_choices, page_of, run
 
 bp = Blueprint("hr", __name__, url_prefix="/hr")
@@ -14,25 +15,25 @@ CONTRACTS = ["Indefinido", "Término fijo", "Obra o labor", "Salario integral", 
 
 def employee_fields():
     return [
-        Field("first_name", "First name(s)", required=True),
-        Field("last_name", "Last name(s)", required=True),
+        Field("first_name", _("First name(s)"), required=True),
+        Field("last_name", _("Last name(s)"), required=True),
         Field("doc_id", "Cédula", required=True),
-        Field("position", "Position", required=True),
-        Field("department", "Department", "select", DEPARTMENTS, required=True),
-        Field("location_id", "Work location", "select_int", lambda: location_choices(False)),
-        Field("hire_date", "Hire date", "date", required=True),
-        Field("contract_type", "Contract", "select", CONTRACTS),
-        Field("base_salary", "Monthly base salary (COP)", "money", required=True, min=0),
-        Field("arl_class", "ARL risk class", "select_int",
-              [("1", "I — office"), ("2", "II"), ("3", "III — warehouse / upholstery"),
-               ("4", "IV — plant / installation"), ("5", "V")]),
-        Field("eps", "EPS (health)"),
-        Field("pension_fund", "Pension fund"),
-        Field("bank", "Bank"),
-        Field("bank_account", "Bank account"),
-        Field("email", "Email", "email"),
-        Field("phone", "Phone"),
-        Field("status", "Status", "select", ["Active", "Inactive"]),
+        Field("position", _("Position"), required=True),
+        Field("department", _("Department"), "select", [(d, _(d)) for d in DEPARTMENTS], required=True),
+        Field("location_id", _("Work location"), "select_int", lambda: location_choices(False)),
+        Field("hire_date", _("Hire date"), "date", required=True),
+        Field("contract_type", _("Contract type"), "select", CONTRACTS),
+        Field("base_salary", _("Monthly base salary (COP)"), "money", required=True, min=0),
+        Field("arl_class", _("ARL risk class"), "select_int",
+              [("1", _("I — office")), ("2", "II"), ("3", _("III — warehouse / upholstery")),
+               ("4", _("IV — plant / installation")), ("5", "V")]),
+        Field("eps", _("EPS (health)")),
+        Field("pension_fund", _("Pension fund")),
+        Field("bank", _("Bank")),
+        Field("bank_account", _("Bank account")),
+        Field("email", _("Email"), "email"),
+        Field("phone", _("Phone")),
+        Field("status", _("Status"), "select", [("Active", _("Active")), ("Inactive", _("Inactive"))]),
     ]
 
 
@@ -53,28 +54,31 @@ def employees():
         q = q.filter(Employee.status == status)
     page = page_of(q.order_by(Employee.department, Employee.last_name), per_page=40)
     cols = [
-        Col("Code", lambda e: e.code),
-        Col("Name", lambda e: e.full_name, link=lambda e: url_for("hr.employee_detail", eid=e.id)),
-        Col("Position", lambda e: e.position),
-        Col("Department", lambda e: e.department),
-        Col("Location", lambda e: e.location.code if e.location else "—"),
-        Col("Hired", lambda e: e.hire_date, "date"),
-        Col("Contract", lambda e: e.contract_type),
-        Col("Base salary", lambda e: e.base_salary, "cop"),
-        Col("Status", lambda e: e.status, "badge"),
+        Col(_("Code"), lambda e: e.code),
+        Col(_("Name"), lambda e: e.full_name, link=lambda e: url_for("hr.employee_detail", eid=e.id)),
+        Col(_("Position"), lambda e: _(e.position)),
+        Col(_("Department"), lambda e: _(e.department)),
+        Col(_("Location"), lambda e: e.location.code if e.location else "—"),
+        Col(_("Hired"), lambda e: e.hire_date, "date"),
+        Col(_("Contract type"), lambda e: e.contract_type),
+        Col(_("Base salary"), lambda e: e.base_salary, "cop"),
+        Col(_("Status"), lambda e: e.status, "badge"),
     ]
     filters = [
-        dict(name="q", label="Search", type="search", placeholder="Name, code, position, cédula"),
-        dict(name="department", label="Department", type="select", options=[("", "All departments")] + [(d, d) for d in DEPARTMENTS]),
-        dict(name="location", label="Location", type="select", options=location_choices()),
-        dict(name="status", label="Status", type="select", options=[("Active", "Active"), ("Inactive", "Inactive"), ("", "All")]),
+        dict(name="q", label=_("Search"), type="search", placeholder=_("Name, code, position, cédula")),
+        dict(name="department", label=_("Department"), type="select",
+             options=[("", _("All departments"))] + [(d, _(d)) for d in DEPARTMENTS]),
+        dict(name="location", label=_("Location"), type="select", options=location_choices(blank=_("All locations"))),
+        dict(name="status", label=_("Status"), type="select",
+             options=[("Active", _("Active")), ("Inactive", _("Inactive")), ("", _("All"))]),
     ]
     headcount = Employee.query.filter_by(status="Active").count()
     payroll = sum(e.base_salary for e in Employee.query.filter_by(status="Active").all())
-    return render_template("list.html", title="Employees", page=page, cols=cols, filters=filters,
+    return render_template("list.html", title=_("Employees"), page=page, cols=cols, filters=filters,
                            defaults={"status": "Active"},
-                           subtitle=f"{headcount} active employees · base payroll ${payroll:,.0f} / month",
-                           actions=[("New employee", url_for("hr.employee_new"), "primary")])
+                           subtitle=_("{n} active employees · base payroll {amount} / month",
+                                      n=num(headcount), amount=cop(payroll)),
+                           actions=[(_("New employee"), url_for("hr.employee_new"), "primary")])
 
 
 @bp.route("/employees/new", methods=["GET", "POST"])
@@ -90,9 +94,9 @@ def employee_new():
             e.code = f"EMP-{e.id:03d}"
             S.log("Created employee", "employee", e.id, f"{e.full_name}, {e.position}")
             db.session.commit()
-            flash(f"{e.full_name} added.", "ok")
+            flash(_("{name} added.", name=e.full_name), "ok")
             return redirect(url_for("hr.employee_detail", eid=e.id))
-    return render_template("form.html", title="New employee", fields=fields, obj=e, errors=errors,
+    return render_template("form.html", title=_("New employee"), fields=fields, obj=e, errors=errors,
                            cancel=url_for("hr.employees"))
 
 
@@ -110,10 +114,10 @@ def employee_edit(eid):
                 detail += f": salary ${old_salary:,.0f} → ${e.base_salary:,.0f}"
             S.log("Edited employee", "employee", e.id, detail)
             db.session.commit()
-            flash("Employee saved.", "ok")
+            flash(_("Employee saved."), "ok")
             return redirect(url_for("hr.employee_detail", eid=e.id))
         db.session.rollback()
-    return render_template("form.html", title=f"Edit {e.full_name}", fields=fields, obj=e, errors=errors,
+    return render_template("form.html", title=_("Edit {name}", name=e.full_name), fields=fields, obj=e, errors=errors,
                            cancel=url_for("hr.employee_detail", eid=e.id))
 
 
@@ -135,7 +139,7 @@ def payroll():
     existing = {r.period for r in runs}
     options = []
     y, m = T.year, T.month
-    for _ in range(4):
+    for _i in range(4):
         key = f"{y:04d}-{m:02d}"
         if key not in existing:
             options.append(key)
@@ -152,11 +156,12 @@ def payroll_new():
     try:
         y, m = (int(x) for x in period.split("-"))
     except ValueError:
-        flash("Choose a month.", "error")
+        flash(_("Choose a month."), "error")
         return redirect(url_for("hr.payroll"))
     ok, r = run(S.create_payroll_run, y, m)
     if ok:
-        flash(f"Payroll for {period} created as a draft — review hours and commissions, then approve.", "ok")
+        flash(_("Payroll for {period} created as a draft — review hours and commissions, then approve.",
+                period=period), "ok")
         return redirect(url_for("hr.run_detail", rid=r.id))
     return redirect(url_for("hr.payroll"))
 
@@ -166,7 +171,7 @@ def run_detail(rid):
     r = get_or_404(PayrollRun, rid)
     if request.method == "POST":
         if r.status != "Draft":
-            flash("Only draft runs can be edited.", "error")
+            flash(_("Only draft runs can be edited."), "error")
         else:
             for s in r.slips:
                 s.days = min(max(to_float(request.form.get(f"days_{s.id}"), s.days), 0), 30)
@@ -176,7 +181,7 @@ def run_detail(rid):
             S.recalc_run(r)
             S.log("Edited payroll", "payroll_run", r.id, f"{r.period}: net ${r.total_net:,.0f}")
             db.session.commit()
-            flash("Payroll recalculated.", "ok")
+            flash(_("Payroll recalculated."), "ok")
         return redirect(url_for("hr.run_detail", rid=rid))
     slips = sorted(r.slips, key=lambda s: (s.employee.department, s.employee.last_name))
     totals = {k: sum(getattr(s, k) or 0 for s in r.slips) for k in (
@@ -196,21 +201,21 @@ def run_detail(rid):
 @bp.post("/payroll/<int:rid>/approve")
 def run_approve(rid):
     r = get_or_404(PayrollRun, rid)
-    run(S.approve_run, r, success=f"Payroll {r.period} approved.")
+    run(S.approve_run, r, success=_("Payroll {period} approved.", period=r.period))
     return redirect(url_for("hr.run_detail", rid=rid))
 
 
 @bp.post("/payroll/<int:rid>/reopen")
 def run_reopen(rid):
     r = get_or_404(PayrollRun, rid)
-    run(S.reopen_run, r, success=f"Payroll {r.period} reopened for changes.")
+    run(S.reopen_run, r, success=_("Payroll {period} reopened for changes.", period=r.period))
     return redirect(url_for("hr.run_detail", rid=rid))
 
 
 @bp.post("/payroll/<int:rid>/pay")
 def run_pay(rid):
     r = get_or_404(PayrollRun, rid)
-    run(S.pay_run, r, success=f"Payroll {r.period} marked as paid.")
+    run(S.pay_run, r, success=_("Payroll {period} marked as paid.", period=r.period))
     return redirect(url_for("hr.run_detail", rid=rid))
 
 
@@ -218,12 +223,12 @@ def run_pay(rid):
 def run_delete(rid):
     r = get_or_404(PayrollRun, rid)
     if r.status != "Draft":
-        flash("Only draft runs can be deleted.", "error")
+        flash(_("Only draft runs can be deleted."), "error")
         return redirect(url_for("hr.run_detail", rid=rid))
     S.log("Deleted payroll draft", "payroll_run", r.id, r.period)
     db.session.delete(r)
     db.session.commit()
-    flash("Draft deleted.", "ok")
+    flash(_("Draft deleted."), "ok")
     return redirect(url_for("hr.payroll"))
 
 
@@ -232,7 +237,8 @@ def run_bank_file(rid):
     r = get_or_404(PayrollRun, rid)
     rows = [(s.employee.code, s.employee.full_name, s.employee.doc_id, s.employee.bank, s.employee.bank_account,
              round(s.net)) for s in sorted(r.slips, key=lambda s: s.employee.last_name)]
-    return csv_response(f"payroll-{r.period}-bank.csv", ["Code", "Name", "Cédula", "Bank", "Account", "Net pay"], rows)
+    return csv_response(f"payroll-{r.period}-bank.csv",
+                        [_("Code"), _("Name"), "Cédula", _("Bank"), _("Account"), _("Net pay")], rows)
 
 
 @bp.route("/payroll/<int:rid>/pila.csv")
@@ -243,8 +249,8 @@ def run_pila_file(rid):
              round(s.solidarity), round(s.arl), round(s.ccf), round(s.icbf), round(s.sena))
             for s in sorted(r.slips, key=lambda s: s.employee.last_name)]
     return csv_response(f"payroll-{r.period}-social-security.csv",
-                        ["Code", "Name", "Cédula", "EPS", "Pension fund", "ARL class", "IBC", "Health", "Pension",
-                         "Solidarity fund", "ARL", "CCF", "ICBF", "SENA"], rows)
+                        [_("Code"), _("Name"), "Cédula", "EPS", _("Pension fund"), _("ARL class"), "IBC", _("Health"),
+                         _("Pension"), _("Solidarity fund"), "ARL", "CCF", "ICBF", "SENA"], rows)
 
 
 @bp.route("/payroll/<int:rid>/slip/<int:sid>")
@@ -258,20 +264,20 @@ def payslip(rid, sid):
 
 @bp.route("/payroll/settings", methods=["GET", "POST"])
 def payroll_settings():
-    keys = [("smmlv", "Minimum monthly wage — SMMLV (COP)"),
-            ("transport_allowance", "Transport allowance (COP / month)"),
-            ("monthly_hours", "Ordinary hours per month (hourly-rate divisor)"),
-            ("overtime_surcharge", "Daytime overtime surcharge (%)"),
-            ("commission_rate", "Sales commission (% of delivered sales ex-IVA)")]
+    keys = [("smmlv", _("Minimum monthly wage — SMMLV (COP)")),
+            ("transport_allowance", _("Transport allowance (COP / month)")),
+            ("monthly_hours", _("Ordinary hours per month (hourly-rate divisor)")),
+            ("overtime_surcharge", _("Daytime overtime surcharge (%)")),
+            ("commission_rate", _("Sales commission (% of delivered sales ex-IVA)"))]
     if request.method == "POST":
-        for k, _ in keys:
+        for k, label in keys:
             v = to_float(request.form.get(k), -1)
             if v < 0:
-                flash(f"Invalid value for {k}.", "error")
+                flash(_("Invalid value for {field}.", field=label), "error")
                 return redirect(url_for("hr.payroll_settings"))
             S.set_setting(k, f"{v:g}")
-        S.log("Changed payroll settings", "setting", None, ", ".join(f"{k}={request.form.get(k)}" for k, _ in keys))
+        S.log("Changed payroll settings", "setting", None, ", ".join(f"{k}={request.form.get(k)}" for k, _l in keys))
         db.session.commit()
-        flash("Payroll settings saved. Draft runs pick them up the next time they're recalculated.", "ok")
+        flash(_("Payroll settings saved. Draft runs pick them up the next time they're recalculated."), "ok")
         return redirect(url_for("hr.payroll"))
-    return render_template("payroll_settings.html", keys=keys, values={k: S.get_setting(k) for k, _ in keys})
+    return render_template("payroll_settings.html", keys=keys, values={k: S.get_setting(k) for k, _l in keys})

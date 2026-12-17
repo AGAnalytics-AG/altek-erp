@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit user' if user else 'New user' }}{% endblock %}
+{% block title %}{{ _('Edit user') if user else _('New user') }}{% endblock %}
 {% block content %}
 {% set f = request.form if request.method == 'POST' else {} %}
-<div class="page-head"><div><div class="crumbs"><a href="{{ url_for('admin.users') }}">Users</a> /</div><h1>{{ 'Edit ' ~ user.username if user else 'New user' }}</h1></div></div>
+<div class="page-head"><div><div class="crumbs"><a href="{{ url_for('admin.users') }}">{{ _('Users') }}</a> /</div><h1>{{ _('Edit {name}', name=user.username) if user else _('New user') }}</h1></div></div>
 <div class="card" style="max-width:720px"><div class="bd">
   <form method="post" autocomplete="off">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-grid">
-      <div class="field {{ 'has-err' if errors.full_name }}"><label for="full_name">Full name *</label><input id="full_name" name="full_name" value="{{ f.get('full_name', user.full_name if user else '') }}" required>{% if errors.full_name %}<div class="err">{{ errors.full_name }}</div>{% endif %}</div>
-      <div class="field {{ 'has-err' if errors.username }}"><label for="username">Username *</label><input id="username" name="username" value="{{ f.get('username', user.username if user else '') }}" required autocomplete="off">{% if errors.username %}<div class="err">{{ errors.username }}</div>{% endif %}</div>
-      <div class="field {{ 'has-err' if errors.role }}"><label for="role">Role *</label><select id="role" name="role">
+      <div class="field {{ 'has-err' if errors.full_name }}"><label for="full_name">{{ _('Full name') }} *</label><input id="full_name" name="full_name" value="{{ f.get('full_name', user.full_name if user else '') }}" required>{% if errors.full_name %}<div class="err">{{ errors.full_name }}</div>{% endif %}</div>
+      <div class="field {{ 'has-err' if errors.username }}"><label for="username">{{ _('Username') }} *</label><input id="username" name="username" value="{{ f.get('username', user.username if user else '') }}" required autocomplete="off">{% if errors.username %}<div class="err">{{ errors.username }}</div>{% endif %}</div>
+      <div class="field {{ 'has-err' if errors.role }}"><label for="role">{{ _('Role') }} *</label><select id="role" name="role">
         {% set cur = f.get('role', user.role if user else 'sales') %}
-        {% for k, v in roles.items() %}<option value="{{ k }}" {{ 'selected' if k == cur }}>{{ v }}</option>{% endfor %}</select>{% if errors.role %}<div class="err">{{ errors.role }}</div>{% endif %}</div>
-      <div class="field {{ 'has-err' if errors.password }}"><label for="password">{{ 'New password (leave blank to keep)' if user else 'Password *' }}</label>
+        {% for k, v in roles.items() %}<option value="{{ k }}" {{ 'selected' if k == cur }}>{{ _(v) }}</option>{% endfor %}</select>{% if errors.role %}<div class="err">{{ errors.role }}</div>{% endif %}</div>
+      <div class="field {{ 'has-err' if errors.password }}"><label for="password">{% if user %}{{ _('New password (leave blank to keep)') }}{% else %}{{ _('Password') }} *{% endif %}</label>
         <input id="password" name="password" type="password" autocomplete="new-password" {{ 'required' if not user }}>
-        {% if errors.password %}<div class="err">{{ errors.password }}</div>{% else %}<div class="help">At least 8 characters. Share it privately; they can change it under “Password”.</div>{% endif %}</div>
-      <div class="field check full"><input type="checkbox" id="active" name="active" {{ 'checked' if (f.get('active') if f else (user.active if user else true)) }}><label for="active">Active — can sign in</label></div>
+        {% if errors.password %}<div class="err">{{ errors.password }}</div>{% else %}<div class="help">{{ _('At least 8 characters. Share it privately; they can change it under “Password”.') }}</div>{% endif %}</div>
+      <div class="field check full"><input type="checkbox" id="active" name="active" {{ 'checked' if (f.get('active') if f else (user.active if user else true)) }}><label for="active">{{ _('Active — can sign in') }}</label></div>
     </div>
-    <div class="form-actions"><button class="btn primary" type="submit">Save</button><a class="btn" href="{{ url_for('admin.users') }}">Cancel</a></div>
+    <div class="form-actions"><button class="btn primary" type="submit">{{ _('Save') }}</button><a class="btn" href="{{ url_for('admin.users') }}">{{ _('Cancel') }}</a></div>
   </form>
 </div></div>
 {% endblock %}

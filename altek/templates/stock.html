@@ -1,45 +1,45 @@
 {% extends "base.html" %}
-{% block title %}Inventory{% endblock %}
+{% block title %}{{ _('Inventory') }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>Inventory</h1><div class="sub">{{ 'Finished goods' if kind == 'finished' else 'Raw materials' }} on hand by location · total value {{ grand|cop }}</div></div>
+  <div><h1>{{ _('Inventory') }}</h1><div class="sub">{{ _('Finished goods on hand by location · total value {value}', value=grand|cop) if kind == 'finished' else _('Raw materials on hand by location · total value {value}', value=grand|cop) }}</div></div>
   <div class="actions">
-    <a class="btn" href="{{ url_for('reports.export', what='stock') }}">Export CSV</a>
-    <a class="btn" href="{{ url_for('inventory.transfer') }}">Transfer</a>
-    <a class="btn" href="{{ url_for('inventory.adjust') }}">Count adjustment</a>
+    <a class="btn" href="{{ url_for('reports.export', what='stock') }}">{{ _('Export CSV') }}</a>
+    <a class="btn" href="{{ url_for('inventory.transfer') }}">{{ _('Transfer') }}</a>
+    <a class="btn" href="{{ url_for('inventory.adjust') }}">{{ _('Count adjustment') }}</a>
   </div>
 </div>
 <form class="filters" method="get">
-  <div class="field"><label for="kind">Type</label><select id="kind" name="kind" onchange="this.form.submit()">
-    <option value="finished" {{ 'selected' if kind == 'finished' }}>Finished products</option>
-    <option value="raw" {{ 'selected' if kind == 'raw' }}>Raw materials</option></select></div>
-  {% if kind == 'finished' %}<div class="field"><label for="line">Line</label><select id="line" name="line" onchange="this.form.submit()">
-    <option value="">All lines</option>{% for l in lines %}<option {{ 'selected' if request.args.get('line') == l }}>{{ l }}</option>{% endfor %}</select></div>{% endif %}
-  <div class="field grow"><label for="q">Search</label><input id="q" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Name or SKU"></div>
-  <div class="field check" style="padding-bottom:8px"><input type="checkbox" id="low" name="low" value="1" {{ 'checked' if request.args.get('low') }} onchange="this.form.submit()"><label for="low">Below minimum only</label></div>
-  <button class="btn" type="submit">Filter</button>
+  <div class="field"><label for="kind">{{ _('Type') }}</label><select id="kind" name="kind" onchange="this.form.submit()">
+    <option value="finished" {{ 'selected' if kind == 'finished' }}>{{ _('Finished products') }}</option>
+    <option value="raw" {{ 'selected' if kind == 'raw' }}>{{ _('Raw materials') }}</option></select></div>
+  {% if kind == 'finished' %}<div class="field"><label for="line">{{ _('Line') }}</label><select id="line" name="line" onchange="this.form.submit()">
+    <option value="">{{ _('All lines') }}</option>{% for l in lines %}<option {{ 'selected' if request.args.get('line') == l }}>{{ l }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="field grow"><label for="q">{{ _('Search') }}</label><input id="q" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Name or SKU') }}"></div>
+  <div class="field check" style="padding-bottom:8px"><input type="checkbox" id="low" name="low" value="1" {{ 'checked' if request.args.get('low') }} onchange="this.form.submit()"><label for="low">{{ _('Below minimum only') }}</label></div>
+  <button class="btn" type="submit">{{ _('Filter') }}</button>
 </form>
 <div class="card">
   {% if rows %}
   <div class="table-wrap"><table class="t">
-    <thead><tr><th>Item</th>{% for l in locations %}<th class="num">{{ l.code }}</th>{% endfor %}<th class="num">Total</th>
-      {% if kind == 'finished' %}<th class="num">Committed</th><th class="num">Free</th>{% else %}<th class="num">Reorder at</th>{% endif %}<th class="num">Value</th><th></th></tr></thead>
+    <thead><tr><th>{{ _('Item') }}</th>{% for l in locations %}<th class="num">{{ l.code }}</th>{% endfor %}<th class="num">{{ _('Total') }}</th>
+      {% if kind == 'finished' %}<th class="num">{{ _('Committed') }}</th><th class="num">{{ _('Free') }}</th>{% else %}<th class="num">{{ _('Reorder at') }}</th>{% endif %}<th class="num">{{ _('Value') }}</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
-        <td><a href="{{ url_for('inventory.product_detail', pid=r.p.id) }}">{{ r.p.name }}</a><div class="small muted">{{ r.p.sku }} · {{ r.p.uom }}{% if r.p.made_to_order %} · made to order{% endif %}</div></td>
+        <td><a href="{{ url_for('inventory.product_detail', pid=r.p.id) }}">{{ r.p.name }}</a><div class="small muted">{{ r.p.sku }} · {{ r.p.uom }}{% if r.p.made_to_order %} · {{ _('made to order') }}{% endif %}</div></td>
         {% for l in locations %}<td class="num {{ 'muted' if not r.levels.get(l.id) }}">{{ r.levels.get(l.id, 0)|num }}</td>{% endfor %}
         <td class="num"><strong>{{ r.total|num }}</strong></td>
         {% if kind == 'finished' %}<td class="num">{{ r.committed|num }}</td><td class="num" {% if r.free < 0 %}style="color:var(--bad)"{% endif %}>{{ r.free|num }}</td>
         {% else %}<td class="num">{{ r.p.reorder_point|num }}</td>{% endif %}
         <td class="num">{{ r.value|cop }}</td>
-        <td>{% if r.low %}<span class="badge badge-bad">Low</span>{% endif %}</td>
+        <td>{% if r.low %}<span class="badge badge-bad">{{ _('Low') }}</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
-    <tfoot><tr><td>Value</td>{% for l in locations %}<td class="num">{{ totals[l.id]|cop(true) }}</td>{% endfor %}<td></td>{% if kind == 'finished' %}<td></td><td></td>{% else %}<td></td>{% endif %}<td class="num">{{ grand|cop }}</td><td></td></tr></tfoot>
+    <tfoot><tr><td>{{ _('Value') }}</td>{% for l in locations %}<td class="num">{{ totals[l.id]|cop(true) }}</td>{% endfor %}<td></td>{% if kind == 'finished' %}<td></td><td></td>{% else %}<td></td>{% endif %}<td class="num">{{ grand|cop }}</td><td></td></tr></tfoot>
   </table></div>
-  {% else %}<div class="empty">Nothing matches.</div>{% endif %}
+  {% else %}<div class="empty">{{ _('Nothing matches.') }}</div>{% endif %}
 </div>
-<p class="small muted" style="margin-top:10px">Raw materials are checked against their reorder point at the plant (PLT). Committed = units promised to confirmed orders that will come out of stock.</p>
+<p class="small muted" style="margin-top:10px">{{ _('Raw materials are checked against their reorder point at the plant (PLT). Committed = units promised to confirmed orders that will come out of stock.') }}</p>
 {% endblock %}

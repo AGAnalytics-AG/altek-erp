@@ -24,6 +24,7 @@
   'search': 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4',
   'trace': 'M5 5h4v4H5zM15 15h4v4h-4zM7 9v4a2 2 0 0 0 2 2h6',
   'menu': 'M3 6h18M3 12h18M3 18h18',
+  'image': 'M3 5h18v14H3zM8.5 10.5a1.5 1.5 0 1 0 0-.01M21 15l-5-5L5 19',
 } -%}
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ p[name] }}"/></svg>
 {%- endmacro %}
@@ -72,21 +73,21 @@
       {% endif %}
     </div>
   {% endfor %}
-  <button class="btn" type="submit">Filter</button>
-  {% if request.args %}<a class="btn" href="{{ request.path }}">Clear</a>{% endif %}
+  <button class="btn" type="submit">{{ _('Filter') }}</button>
+  {% if request.args %}<a class="btn" href="{{ request.path }}">{{ _('Clear') }}</a>{% endif %}
 </form>
 {%- endmacro %}
 
 {% macro pager(page) -%}
 {% if page.pages > 1 or page.total > 0 %}
-{% set args = request.args.to_dict() %}{% set _ = args.pop('page', None) %}
+{% set args = request.args.to_dict() %}{% set _drop = args.pop('page', None) %}
 <div class="pager">
-  <span>{{ (page.page - 1) * page.per_page + 1 if page.total else 0 }}–{{ [page.page * page.per_page, page.total]|min }} of {{ page.total }}</span>
+  <span>{{ _('{a}–{b} of {n}', a=((page.page - 1) * page.per_page + 1 if page.total else 0)|num, b=([page.page * page.per_page, page.total]|min)|num, n=page.total|num) }}</span>
   {% if page.pages > 1 %}
   <span class="pages">
-    {% if page.has_prev %}<a class="btn sm" href="{{ url_for(request.endpoint, page=page.prev_num, **dict(request.view_args, **args)) }}">‹ Prev</a>{% endif %}
-    <span class="btn sm" aria-current="page">Page {{ page.page }} / {{ page.pages }}</span>
-    {% if page.has_next %}<a class="btn sm" href="{{ url_for(request.endpoint, page=page.next_num, **dict(request.view_args, **args)) }}">Next ›</a>{% endif %}
+    {% if page.has_prev %}<a class="btn sm" href="{{ url_for(request.endpoint, page=page.prev_num, **dict(request.view_args, **args)) }}">‹ {{ _('Prev') }}</a>{% endif %}
+    <span class="btn sm" aria-current="page">{{ _('Page {p} / {n}', p=page.page, n=page.pages) }}</span>
+    {% if page.has_next %}<a class="btn sm" href="{{ url_for(request.endpoint, page=page.next_num, **dict(request.view_args, **args)) }}">{{ _('Next') }} ›</a>{% endif %}
   </span>
   {% endif %}
 </div>
@@ -94,10 +95,10 @@
 {%- endmacro %}
 
 {% macro chart(data, kind='col', height=240, table_label='Category') -%}
-<div class="chart" data-kind="{{ kind }}" data-height="{{ height }}" data-chart='{{ data|tojson }}'></div>
+<div class="chart" data-kind="{{ kind }}" data-height="{{ height }}" data-chart='{{ data|tojson }}' data-lang="{{ lang }}"></div>
 <details class="table-view">
-  <summary>View as table</summary>
-  <table class="t compact"><thead><tr><th>{{ table_label }}</th><th class="num">Value</th></tr></thead><tbody>
+  <summary>{{ _('View as table') }}</summary>
+  <table class="t compact"><thead><tr><th>{{ _(table_label) }}</th><th class="num">{{ _('Value') }}</th></tr></thead><tbody>
   {% for i in range(data['labels']|length) %}<tr><td>{{ data['labels'][i] }}</td><td class="num">{{ data['values'][i]|cop }}</td></tr>{% endfor %}
   </tbody></table>
 </details>
@@ -114,6 +115,6 @@
 {% macro steps(statuses, current) -%}
 {% set idx = statuses.index(current) if current in statuses else -1 %}
 <div class="steps">
-  {% for s in statuses %}<div class="s {{ 'done' if loop.index0 < idx }} {{ 'cur' if loop.index0 == idx }}">{{ s }}</div>{% endfor %}
+  {% for s in statuses %}<div class="s {{ 'done' if loop.index0 < idx }} {{ 'cur' if loop.index0 == idx }}">{{ _(s) }}</div>{% endfor %}
 </div>
 {%- endmacro %}

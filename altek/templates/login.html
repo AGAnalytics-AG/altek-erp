@@ -1,43 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · ALTEK ERP</title>
+<title>{{ _('Sign in') }} · ALTEK ERP</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191d20'/%3E%3Cpath d='M9 24 16 8l7 16M11.8 18h8.4' stroke='%23b4834f' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body>
 <div class="login">
-  <section class="art">
+  <section class="art" style="--hero: url('{{ hero_image }}')">
     <div class="mark">ALT<i>E</i>K</div>
     <div>
-      <h1 style="font-size:28px;font-weight:600;max-width:420px;line-height:1.25">Operations, sales and people — in one place.</h1>
-      <p>Orders and quotes, production at Planta Siberia, stock across the showrooms, purchasing, payroll and finance.</p>
+      <h1 style="font-size:28px;font-weight:600;max-width:440px;line-height:1.25">{{ _('Operations, sales and people — in one place.') }}</h1>
+      <p>{{ _('Orders and quotes, production at Planta Siberia, stock across the showrooms, purchasing, payroll and finance.') }}</p>
     </div>
-    <p class="small">Bogotá · Medellín · Barranquilla · Siberia</p>
-    <svg class="lines" viewBox="0 0 400 400" fill="none" stroke="#b4834f" stroke-width="1.2" aria-hidden="true">
-      {% for i in range(14) %}<path d="M{{ i * 30 }} 400 L{{ i * 30 + 200 }} 0"/>{% endfor %}
-    </svg>
+    <p class="small">Bogotá · Medellín · Barranquilla · Siberia <span class="credit">· {{ _('Photo: ALTEK House & Pergola') }}</span></p>
   </section>
   <section class="panel">
     <form method="post" autocomplete="on">
-      <h2 style="font-size:20px;margin-bottom:6px">Sign in</h2>
-      <p class="muted" style="margin:0 0 22px">Use the username and password your administrator gave you.</p>
+      <div class="lang" role="group" aria-label="{{ _('Language') }}" style="margin-bottom:28px">
+        <a href="{{ url_for('set_lang', code='en', next=request.full_path) }}" class="{{ 'on' if lang == 'en' }}" hreflang="en">English</a>
+        <a href="{{ url_for('set_lang', code='es', next=request.full_path) }}" class="{{ 'on' if lang == 'es' }}" hreflang="es">Español</a>
+      </div>
+      <h2 style="font-size:20px;margin-bottom:6px">{{ _('Sign in') }}</h2>
+      <p class="muted" style="margin:0 0 22px">{{ _('Use the username and password your administrator gave you.') }}</p>
       {% with msgs = get_flashed_messages(with_categories=true) %}
         {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
       {% endwith %}
       {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
-        <label for="username">Username</label>
+        <label for="username">{{ _('Username') }}</label>
         <input id="username" name="username" autocomplete="username" required autofocus value="{{ request.form.get('username', '') }}">
       </div>
       <div class="field">
-        <label for="password">Password</label>
+        <label for="password">{{ _('Password') }}</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
       </div>
-      <button class="btn primary" type="submit">Sign in</button>
+      <button class="btn primary" type="submit">{{ _('Sign in') }}</button>
     </form>
   </section>
 </div>

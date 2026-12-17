@@ -1,45 +1,45 @@
 {% extends "base.html" %}
-{% block title %}Lot traceability{% endblock %}
+{% block title %}{{ _('Lot traceability') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Lot traceability</h1>
-  <div class="sub">Follow a finished lot back to the materials it consumed and forward to the customer who received it.</div></div></div>
+<div class="page-head"><div><h1>{{ _('Lot traceability') }}</h1>
+  <div class="sub">{{ _('Follow a finished lot back to the materials it consumed and forward to the customer who received it.') }}</div></div></div>
 <form class="filters" method="get">
-  <div class="field grow"><label for="q">Lot code or production order</label><input id="q" name="q" value="{{ q }}" placeholder="e.g. L261203-0042 or OP-00042"></div>
-  <button class="btn primary" type="submit">Trace</button>
+  <div class="field grow"><label for="q">{{ _('Lot code or production order') }}</label><input id="q" name="q" value="{{ q }}" placeholder="{{ _('e.g. L261203-0042 or OP-00042') }}"></div>
+  <button class="btn primary" type="submit">{{ _('Trace') }}</button>
 </form>
-{% if q and not po %}<div class="flash error">No lot or production order matches “{{ q }}”.</div>{% endif %}
+{% if q and not po %}<div class="flash error">{{ _('No lot or production order matches “{q}”.', q=q) }}</div>{% endif %}
 {% if po %}
 <div class="grid g3" style="margin-bottom:16px">
-  <div class="card"><div class="hd"><h2>1 · Materials in</h2></div>
+  <div class="card"><div class="hd"><h2>{{ _('1 · Materials in') }}</h2></div>
     {% if issues %}<div class="table-wrap"><table class="t compact"><tbody>
     {% for m in issues %}<tr><td><a href="{{ url_for('inventory.product_detail', pid=m.product_id) }}">{{ m.product.name }}</a><div class="small muted">{{ m.at|fdatetime }}</div></td><td class="num">{{ (-m.qty)|num }} {{ m.product.uom }}</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<div class="empty">No materials issued yet.</div>{% endif %}
+    </tbody></table></div>{% else %}<div class="empty">{{ _('No materials issued yet.') }}</div>{% endif %}
   </div>
-  <div class="card"><div class="hd"><h2>2 · Production</h2></div><div class="bd">
+  <div class="card"><div class="hd"><h2>{{ _('2 · Production') }}</h2></div><div class="bd">
     <dl class="facts">
-      <dt>Order</dt><dd><a href="{{ url_for('production.detail', pid=po.id) }}">{{ po.number }}</a> {{ po.status|badge }}</dd>
-      <dt>Product</dt><dd>{{ po.qty|num }} × {{ po.product.name }}</dd>
-      <dt>Lot</dt><dd><strong>{{ po.lot_code or 'not yet assigned' }}</strong></dd>
-      <dt>Started</dt><dd>{{ po.started_at|fdatetime }}</dd>
-      <dt>Completed</dt><dd>{{ po.completed_at|fdatetime }}</dd>
-      <dt>Material cost</dt><dd>{{ po.material_cost|cop }}</dd>
+      <dt>{{ _('Production order') }}</dt><dd><a href="{{ url_for('production.detail', pid=po.id) }}">{{ po.number }}</a> {{ po.status|badge }}</dd>
+      <dt>{{ _('Product') }}</dt><dd>{{ po.qty|num }} × {{ po.product.name }}</dd>
+      <dt>{{ _('Lot') }}</dt><dd><strong>{{ po.lot_code or _('not yet assigned') }}</strong></dd>
+      <dt>{{ _('Started') }}</dt><dd>{{ po.started_at|fdatetime }}</dd>
+      <dt>{{ _('Completed') }}</dt><dd>{{ po.completed_at|fdatetime }}</dd>
+      <dt>{{ _('Material cost') }}</dt><dd>{{ po.material_cost|cop }}</dd>
     </dl></div></div>
-  <div class="card"><div class="hd"><h2>3 · Out to customer</h2></div><div class="bd">
+  <div class="card"><div class="hd"><h2>{{ _('3 · Out to customer') }}</h2></div><div class="bd">
     {% if po.sales_order %}
       <dl class="facts">
-        <dt>Sales order</dt><dd><a href="{{ url_for('sales.order_detail', oid=po.sales_order_id) }}">{{ po.sales_order.number }}</a> {{ po.sales_order.status|badge }}</dd>
-        <dt>Customer</dt><dd><a href="{{ url_for('sales.customer_detail', cid=po.sales_order.customer_id) }}">{{ po.sales_order.customer.name }}</a></dd>
-        <dt>City</dt><dd>{{ po.sales_order.customer.city }}</dd>
-        <dt>Delivered</dt><dd>{{ po.sales_order.delivered_at|fdate }}</dd>
-        <dt>Invoice</dt><dd>{{ po.sales_order.invoice_number or '—' }}</dd>
+        <dt>{{ _('Sales order') }}</dt><dd><a href="{{ url_for('sales.order_detail', oid=po.sales_order_id) }}">{{ po.sales_order.number }}</a> {{ po.sales_order.status|badge }}</dd>
+        <dt>{{ _('Customer') }}</dt><dd><a href="{{ url_for('sales.customer_detail', cid=po.sales_order.customer_id) }}">{{ po.sales_order.customer.name }}</a></dd>
+        <dt>{{ _('City') }}</dt><dd>{{ po.sales_order.customer.city }}</dd>
+        <dt>{{ _('Delivered') }}</dt><dd>{{ po.sales_order.delivered_at|fdate }}</dd>
+        <dt>{{ _('Invoice') }}</dt><dd>{{ po.sales_order.invoice_number or '—' }}</dd>
       </dl>
-    {% else %}<div class="muted">Made for stock — not tied to a customer order.</div>{% endif %}
+    {% else %}<div class="muted">{{ _('Made for stock — not tied to a customer order.') }}</div>{% endif %}
   </div></div>
 </div>
 {% endif %}
-<div class="card"><div class="hd"><h2>Recent lots</h2></div>
-  <div class="table-wrap"><table class="t compact"><thead><tr><th>Lot</th><th>Product</th><th class="num">Qty</th><th>Completed</th><th>Customer</th></tr></thead><tbody>
+<div class="card"><div class="hd"><h2>{{ _('Recent lots') }}</h2></div>
+  <div class="table-wrap"><table class="t compact"><thead><tr><th>{{ _('Lot') }}</th><th>{{ _('Product') }}</th><th class="num">{{ _('Qty') }}</th><th>{{ _('Completed') }}</th><th>{{ _('Customer') }}</th></tr></thead><tbody>
   {% for p in recent_lots %}<tr><td><a href="{{ url_for('inventory.trace', q=p.lot_code) }}">{{ p.lot_code }}</a></td><td>{{ p.product.name }}</td><td class="num">{{ p.qty|num }}</td>
-    <td>{{ p.completed_at|fdate }}</td><td>{{ p.sales_order.customer.name if p.sales_order else 'Stock' }}</td></tr>{% endfor %}
+    <td>{{ p.completed_at|fdate }}</td><td>{{ p.sales_order.customer.name if p.sales_order else _('Stock') }}</td></tr>{% endfor %}
   </tbody></table></div></div>
 {% endblock %}

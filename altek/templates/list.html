@@ -7,7 +7,7 @@
     {% if subtitle %}<div class="sub">{{ subtitle }}</div>{% endif %}
   </div>
   <div class="actions">
-    {% if export %}<a class="btn" href="{{ export }}">Export CSV</a>{% endif %}
+    {% if export %}<a class="btn" href="{{ export }}">{{ _('Export CSV') }}</a>{% endif %}
     {% for label, href, cls in actions or [] %}<a class="btn {{ cls }}" href="{{ href }}">{{ label }}</a>{% endfor %}
   </div>
 </div>
@@ -26,7 +26,7 @@
   </div>
   {{ pager(page) }}
   {% else %}
-  <div class="empty">Nothing matches these filters.</div>
+  <div class="empty">{{ _('Nothing matches these filters.') }}</div>
   {% endif %}
 </div>
 {% endblock %}
